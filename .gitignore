@@ -1,0 +1,25 @@
+# Local agent notes and work files
+AGENTS.local.md
+CLAUDE.local.md
+.ai/
+.claude/settings.local.json
+
+# Test and tool output
+/tmp/
+*.log
+.bats-out/
+test-results/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
