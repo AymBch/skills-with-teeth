@@ -13,6 +13,8 @@ source "$NZ_BIN_DIR/lib/ledger.sh"
 source "$NZ_BIN_DIR/lib/proc.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/tmpdir.sh
 source "$NZ_BIN_DIR/lib/tmpdir.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/marker.sh
+source "$NZ_BIN_DIR/lib/marker.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/clean.sh
 source "$NZ_BIN_DIR/lib/clean.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/report.sh
@@ -21,6 +23,10 @@ source "$NZ_BIN_DIR/lib/report.sh"
 source "$NZ_BIN_DIR/lib/config.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/rules.sh
 source "$NZ_BIN_DIR/lib/rules.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/worktree.sh
+source "$NZ_BIN_DIR/lib/worktree.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/sockets.sh
+source "$NZ_BIN_DIR/lib/sockets.sh"
 
 case "${1:-}" in
   doctor)

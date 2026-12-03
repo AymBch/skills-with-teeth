@@ -147,20 +147,35 @@ nz_report() {
     done <<< "$failures"
   fi
 
+  local wt nwt=0
+  wt="$(nz_worktree_report)"
+  if [[ -n "$wt" ]]; then
+    nwt="$(printf '%s\n' "$wt" | wc -l | tr -d ' ')"
+    text+="$wt"$'\n'
+  fi
+
+  local sock=0
+  nz_sockets_counts && sock=1
+
   if [[ $quiet -eq 0 ]]; then
     if [[ -z "$text" ]]; then
       printf '%s\n' "Nothing Owned or Kept is running; no wrap failures."
     else
       printf '%s' "$text"
     fi
+    [[ $sock -eq 0 ]] || nz_sockets_report
     return 0
   fi
 
-  [[ -n "$text" ]] || return 0
+  local sock_high=0
+  [[ $sock -eq 1 ]] && nz_sockets_over_limit && sock_high=1
+  [[ -n "$text" || $sock_high -eq 1 ]] || return 0
   local parts=""
   (( owned > 0 )) && parts+="$owned Owned, "
   (( kept > 0 )) && parts+="$kept Kept, "
+  (( nwt > 0 )) && parts+="$nwt worktree, "
   (( nfail > 0 )) && parts+="$nfail wrap failed, "
+  (( sock_high > 0 )) && parts+="sockets high ($NZ_SOCK_TW TIME_WAIT, $NZ_SOCK_EST ESTABLISHED), "
   printf 'no-zombies: %s(run nz report for details)\n' "$parts"
   nz_report_mark_seen
   return 0
