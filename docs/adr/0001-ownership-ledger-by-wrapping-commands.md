@@ -1,5 +1,5 @@
 # 0001: Prove ownership with a ledger written by a command wrapper
 
-2026-12-02. Status: accepted.
+2026-12-02. Status: accepted; amended by 0010 (macOS can't read the environment of system binaries).
 
 No-zombies has to know which resources the agent started. Existing cleanup tools guess: a parent that died (PPID 1), no TTY, a dev-server name or a busy port. These guesses also match servers the user started by hand. We decided that a PreToolUse hook wraps each shell command the agent runs. The wrapper starts the command in its own process group and writes PID, start time and group to an on-disk Ledger. It also sets a session marker env var. Children keep that marker even after they detach (`nohup`, `setsid`, self-daemonizing servers), so a new process that carries it is Owned too. We rejected a before/after process snapshot diff, because it picks up anything else that started at the same moment and misses children that detach after the command returns. We rejected an env-var tag on its own, because macOS does not reliably let you read another process's environment. The cost is that the hook sits on every shell command, so it must be fast and must never break a command it doesn't understand. We also depend on the agent host's hook API, and each new host needs its own adapter.
