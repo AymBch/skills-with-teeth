@@ -51,3 +51,23 @@ kill_tracked() {
     rm -f "$NZ_TEST_PID_FILE"
   fi
 }
+
+# Succeed on a macOS host where `ps -E` cannot read the environment of Apple
+# binaries such as /bin/sleep (ADR 0010). Hosts with System Integrity
+# Protection off (some CI runners) can read it.
+apple_env_unreadable() {
+  [[ "$(uname -s)" == "Darwin" ]] || return 1
+  local pid out
+  NZ_PROBE_VAR=nz-probe sleep 20 >/dev/null 2>&1 3>&- &
+  pid=$!
+  sleep 0.5
+  out="$(LC_ALL=C ps -E -ww -o command= -p "$pid" 2>/dev/null)"
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  [[ "$out" != *NZ_PROBE_VAR=nz-probe* ]]
+}
+
+# Skip a test that relies on Apple binaries' environment being unreadable.
+need_apple_unreadable() {
+  apple_env_unreadable || skip "this host can read Apple binaries' environment (or is not macOS)"
+}

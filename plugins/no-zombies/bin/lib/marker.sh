@@ -24,7 +24,9 @@ nz_marker_has() {
   local pid="$1" entry="$2" pd="${NZ_PROC_DIR:-/proc}"
   if [[ -d "$pd/self" ]]; then
     [[ -r "$pd/$pid/environ" ]] || return 1
-    tr '\0' '\n' < "$pd/$pid/environ" 2>/dev/null | grep -qxF -- "$entry"
+    # 2>/dev/null first: redirections apply left to right, and the open
+    # can fail even when -r passed (another user's process, ptrace rules).
+    tr '\0' '\n' 2>/dev/null < "$pd/$pid/environ" | grep -qxF -- "$entry"
     return
   fi
   LC_ALL=C ps -E -ww -o command= -p "$pid" 2>/dev/null |
