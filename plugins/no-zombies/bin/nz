@@ -13,6 +13,8 @@ source "$NZ_BIN_DIR/lib/ledger.sh"
 source "$NZ_BIN_DIR/lib/proc.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/clean.sh
 source "$NZ_BIN_DIR/lib/clean.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/report.sh
+source "$NZ_BIN_DIR/lib/report.sh"
 
 case "${1:-}" in
   doctor)
@@ -25,6 +27,21 @@ case "${1:-}" in
     ;;
   clean)
     nz_clean
+    exit $?
+    ;;
+  keep)
+    shift
+    nz_keep "$@"
+    exit $?
+    ;;
+  release)
+    shift
+    nz_release "$@"
+    exit $?
+    ;;
+  report)
+    shift
+    nz_report "$@"
     exit $?
     ;;
   sweep)
