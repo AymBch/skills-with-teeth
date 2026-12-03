@@ -53,7 +53,7 @@ This table reflects our reading of each project's README when we wrote it; those
 
 ### Limits
 
-- On macOS, the session marker can't be read from Apple system binaries such as `sleep` and `bash`. A detached one of those is a Suspect, not Owned, so `nz clean` leaves it alone and asks you ([ADR 0010](docs/adr/0010-macos-marker-only-where-env-is-readable.md)). On Linux every process of your user is readable.
+- On macOS, the session marker can't be read from Apple system binaries such as `sleep` and `bash`. A detached one of those is a Suspect, not Owned, so `nz clean` leaves it alone and asks you ([ADR 0010](docs/adr/0010-macos-unreadable-env-means-suspect.md)). On Linux every process of your user is readable.
 - macOS `mktemp` ignores `TMPDIR`, even with `-t`. Only tools that honour `TMPDIR` (an explicit `"$TMPDIR/..."` template, Python `tempfile`, Node `os.tmpdir`) land in the session temp dir.
 - Git worktrees are reported, never deleted.
 
