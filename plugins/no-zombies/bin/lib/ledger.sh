@@ -169,3 +169,72 @@ nz_ledger_read() {
     cat "$file"
   fi
 }
+
+# Append "<epoch> <tab> <reason>" to <Ledger dir>/wrap-failures.log, the
+# record of commands that ran unwrapped or unrecorded (fail open, ADR 0007).
+# Never fails and never writes in a Ledger dir that fails the safety checks.
+nz_log_wrap_failure() {
+  local reason="$1" dir file
+  dir="$(nz_ledger_dir)"
+  if [[ ! -d "$dir" ]]; then
+    (umask 077; mkdir -p "$dir") 2>/dev/null || return 0
+  fi
+  nz_ledger_check_path "$dir" "Ledger dir" >/dev/null 2>&1 || return 0
+  file="$dir/wrap-failures.log"
+  [[ -L "$file" ]] && return 0
+  (umask 077; printf '%s\t%s\n' "$(date +%s)" "$reason" >> "$file") 2>/dev/null
+  return 0
+}
+
+# Print the session-liveness sidecar path for a session id (default: the
+# current session). Refuses an empty id or one containing a slash.
+nz_session_path() {
+  local session="${1:-${NZ_SESSION:-}}"
+  if [[ -z "$session" || "$session" == */* ]]; then
+    printf '%s\n' "nz: NZ_SESSION is unset or not a plain session id" >&2
+    return 1
+  fi
+  printf '%s/%s.session\n' "$(nz_ledger_dir)" "$session"
+}
+
+# Record that the current session is alive: a 0600 sidecar holding the owner
+# pid and its start time ("<pid><TAB><start>"). The owner is NZ_SESSION_PID,
+# else the parent of nz. Refuses on failed Ledger safety checks.
+nz_session_record() {
+  nz_ledger_init || return 1
+  local file pid start
+  file="$(nz_session_path)" || return 1
+  pid="${NZ_SESSION_PID:-$PPID}"
+  if [[ ! "$pid" =~ ^[0-9]+$ ]] || ! start="$(nz_proc_start_time "$pid")"; then
+    printf 'nz: cannot read the session owner (pid %s); session not recorded as live\n' "$pid" >&2
+    return 1
+  fi
+  if [[ -e "$file" || -L "$file" ]]; then
+    nz_ledger_check_path "$file" "session file" || return 1
+  fi
+  (umask 077; printf '%s\t%s\n' "$pid" "$start" > "$file") || return 1
+  chmod 0600 "$file"
+}
+
+# Print one word for a session id: "alive", "dead" (sidecar present, owner gone
+# or its start time changed, so the pid was reused), "unknown" (no sidecar:
+# nothing proves the session ended, so it is never swept) or "unsafe"
+# (sidecar fails the ownership checks: do not touch the session).
+nz_session_state() {
+  local file pid start cur
+  file="$(nz_session_path "$1")" || { printf 'unsafe\n'; return 0; }
+  if [[ ! -e "$file" && ! -L "$file" ]]; then
+    printf 'unknown\n'
+    return 0
+  fi
+  if ! nz_ledger_check_path "$file" "session file" >&2; then
+    printf 'unsafe\n'
+    return 0
+  fi
+  IFS=$'\t' read -r pid start < "$file"
+  if [[ "$pid" =~ ^[0-9]+$ ]] && cur="$(nz_proc_start_time "$pid")" && [[ "$cur" == "$start" ]]; then
+    printf 'alive\n'
+  else
+    printf 'dead\n'
+  fi
+}
