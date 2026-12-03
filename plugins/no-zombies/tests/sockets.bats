@@ -80,10 +80,12 @@ EOF
 @test "the limit can come from the user config" {
   bsd_table
   mkdir -p "$XDG_CONFIG_HOME/no-zombies"
-  printf 'socket-limit 5\n' > "$XDG_CONFIG_HOME/no-zombies/config"
+  # The table holds 5; the report speaks up only past the limit. Bash 3.2
+  # does not fail a test on a mid-test [[ ]], so the || return 1 is needed.
+  printf 'socket-limit 4\n' > "$XDG_CONFIG_HOME/no-zombies/config"
   run "$NZ" report --quiet
-  [[ "$output" == *"sockets high"* ]]
-  printf 'socket-limit 6\n' > "$XDG_CONFIG_HOME/no-zombies/config"
+  [[ "$output" == *"sockets high"* ]] || return 1
+  printf 'socket-limit 5\n' > "$XDG_CONFIG_HOME/no-zombies/config"
   run "$NZ" report --quiet
   [ -z "$output" ]
 }

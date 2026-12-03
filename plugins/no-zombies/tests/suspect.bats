@@ -26,6 +26,7 @@ setup() {
 import http.server
 import os
 import signal
+import socketserver
 import sys
 
 mode, out = sys.argv[1], sys.argv[2]
@@ -41,7 +42,9 @@ os.open(os.devnull, os.O_RDWR)
 os.dup2(0, 1)
 os.dup2(0, 2)
 if mode == "serve":
-    server = http.server.HTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+    # TCPServer, not HTTPServer: HTTPServer's bind does a reverse DNS lookup
+    # that can stall for many seconds on CI runners.
+    server = socketserver.TCPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
     port = server.server_address[1]
 else:
     port = 0
@@ -145,7 +148,7 @@ nz_blind() {
 # Skips the test where nothing adopts an orphan as PPID 1.
 await_spawn() {
   local file="$1" i=0 pid ppid
-  while [ ! -s "$file" ] && [ "$i" -lt 100 ]; do
+  while [ ! -s "$file" ] && [ "$i" -lt 300 ]; do
     sleep 0.1
     i=$((i + 1))
   done
@@ -332,7 +335,7 @@ leak() {
 }
 
 @test "macOS: a detached Apple sleep from nz run is a Suspect, not Owned" {
-  [ "$(uname -s)" = "Darwin" ] || skip "only macOS cannot read Apple binaries' environment"
+  need_apple_unreadable
   local slp
   run "$NZ" run -- python3 "$SPAWN" sleep "$WORK/sleep.pid"
   [ "$status" -eq 0 ]

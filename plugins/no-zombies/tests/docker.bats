@@ -221,10 +221,13 @@ need_real_docker() {
 @test "real docker: labelled container removed, unlabelled Decoy and Decoy server survive" {
   need_real_docker
   local lab decoy srv
-  lab="$("$NZ" run -- docker run -d "$IMAGE" sleep 600)"
+  # --entrypoint sleep, as real_image checked it: an image with its own
+  # entrypoint would treat "sleep 600" as arguments and exit at once.
+  lab="$("$NZ" run -- docker run -d --entrypoint sleep "$IMAGE" 600)"
   REAL_DOCKER_IDS="$lab"
-  decoy="$(docker run -d "$IMAGE" sleep 600)"
+  decoy="$(docker run -d --entrypoint sleep "$IMAGE" 600)"
   REAL_DOCKER_IDS="$REAL_DOCKER_IDS $decoy"
+  [ -n "$(docker ps -q --filter "id=$decoy")" ]
   srv="$(start_decoy)"
 
   run "$NZ" clean

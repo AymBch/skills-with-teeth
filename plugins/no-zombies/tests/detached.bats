@@ -67,13 +67,14 @@ marker_readable() {
 }
 
 # Pick the long-running binary for the detached processes (ADR 0010).
-# Linux reads /proc/<pid>/environ, so plain sleep works. macOS cannot read the
+# Linux reads /proc/<pid>/environ, so plain sleep works; so does a macOS host
+# that can read Apple binaries (SIP off). Otherwise macOS cannot read the
 # environment of Apple binaries (sleep, bash), so copy a non-Apple interpreter
 # into the test's tmp dir and use it. Sets MARKER_READABLE to 1 or 0.
 choose_long_bin() {
   MARKER_READABLE=0
   unset NZ_LONG_BIN NZ_LONG_KIND
-  if [ "$(uname -s)" != "Darwin" ]; then
+  if [ "$(uname -s)" != "Darwin" ] || ! apple_env_unreadable; then
     MARKER_READABLE=1
     return 0
   fi
@@ -105,7 +106,7 @@ need_readable() {
 
 # Run the fixture's Apple binaries (plain sleep): macOS only (ADR 0010).
 need_apple_binaries() {
-  [ "$(uname -s)" = "Darwin" ] || skip "only macOS cannot read Apple binaries' environment"
+  need_apple_unreadable
   unset NZ_LONG_BIN NZ_LONG_KIND
 }
 
@@ -261,4 +262,20 @@ SHIM
 
   not_alive "$noh"
   not_alive "$dmn"
+}
+
+@test "an environment that cannot be opened adds no noise to the command's output" {
+  command -v python3 >/dev/null || skip "python3 needed to make a socket file"
+  local decoy pd
+  decoy="$(start_decoy)"
+  pd="$BATS_TEST_TMPDIR/fakeproc"
+  mkdir -p "$pd/self" "$pd/$decoy"
+  # A socket passes the -r check but cannot be opened: the same failure as
+  # another user's /proc/<pid>/environ.
+  python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$pd/$decoy/environ"
+  NZ_PROC_DIR="$pd" run --separate-stderr "$NZ" run -- echo quiet
+  [ "$status" -eq 0 ]
+  [ "$output" = "quiet" ]
+  [ -z "$stderr" ]
+  alive "$decoy"
 }
