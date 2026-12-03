@@ -99,7 +99,7 @@ nz_report_mark_seen() {
 }
 
 # nz report [--quiet]: list what is Owned and Kept (with reason) and still
-# running in this session, plus wrap failures. Plain mode prints everything.
+# running in this session, plus wrap failures and (plain mode only) Suspects. Plain mode prints everything.
 # --quiet prints at most one line, and nothing when nothing needs attention;
 # it counts only wrap failures this session has not yet been shown (a marker
 # file per session) and never modifies the shared log.
@@ -164,6 +164,7 @@ nz_report() {
       printf '%s' "$text"
     fi
     [[ $sock -eq 0 ]] || nz_sockets_report
+    nz_suspect_report
     return 0
   fi
 
