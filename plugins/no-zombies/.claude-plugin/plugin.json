@@ -1,0 +1,9 @@
+{
+  "name": "no-zombies",
+  "version": "0.1.0",
+  "description": "Record every resource an agent starts and remove its Zombies at session end",
+  "author": {
+    "name": "skills-with-teeth"
+  },
+  "license": "MIT"
+}
