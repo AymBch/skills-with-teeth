@@ -4,7 +4,7 @@
 
 # Print the only supported usage and exit with status 2.
 nz_usage() {
-  printf '%s\n' "usage: nz doctor | run -- <cmd> | clean | keep <id> <reason> | release <id> | report [--quiet] | sweep" >&2
+  printf '%s\n' "usage: nz doctor | run -- <cmd> | check -- <cmd> | clean | keep <id> <reason> | release <id> | report [--quiet] | sweep" >&2
   exit 2
 }
 
