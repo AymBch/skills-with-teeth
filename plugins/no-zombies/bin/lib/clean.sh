@@ -33,7 +33,11 @@ nz_run() {
   tmp="$NZ_RUN_TMP"
 
   # Ctrl-C and SIGTERM to nz reach the command's group, which nz left.
-  trap 'kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
+  # Scan for the marker first, while the command and what it detached are
+  # certainly alive, then signal the group. The scan after the command returns
+  # still runs and skips what is already recorded.
+  NZ_RUN_CMD="$*"
+  trap 'nz_marker_record "$NZ_RUN_MARKER" "$NZ_RUN_CMD"; kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
   while :; do
     wait "$pid"
     rc=$?
