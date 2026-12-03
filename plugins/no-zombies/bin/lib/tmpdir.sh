@@ -41,7 +41,7 @@ nz_tmpdir_ensure() {
 
   local made
   made="$(umask 077; mktemp -d "${TMPDIR:-/tmp}/${NZ_TMPDIR_PREFIX}XXXXXX")" || return 1
-  if ! nz_ledger_append tmpdir 0 - 0 "$made" "$(date +%s)" Owned; then
+  if ! nz_ledger_append tmpdir - - -"$made" "$(date +%s)" Owned; then
     rmdir "$made"
     return 1
   fi

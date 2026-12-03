@@ -35,7 +35,7 @@ nz_run() {
   tmp="$NZ_RUN_TMP"
 
   # Ctrl-C and SIGTERM to nz reach the command's group, which nz left.
-  trap 'kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
+  trap 'nz_clean_safe_pgid "$pgid" && kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
   while :; do
     wait "$pid"
     rc=$?

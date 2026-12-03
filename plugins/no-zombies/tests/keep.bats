@@ -37,7 +37,7 @@ start_owned() {
     sleep 0.1
     i=$((i + 1))
   done
-  pid="$(cut -f2 "$f" | tail -n 1)"
+  pid="$(ledger_process_pid "$f")"
   printf '%s\n' "$pid" >> "$NZ_TEST_PID_FILE"
   printf '%s\n' "$pid"
 }

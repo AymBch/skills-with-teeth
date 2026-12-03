@@ -77,7 +77,7 @@ session_dir() {
     sleep 0.1
     i=$((i + 1))
   done
-  pid="$(awk -F'\t' '$1 == "process" { print $2 }' "$f" | tail -n 1)"
+  pid="$(ledger_process_pid "$f")"
   printf '%s\n' "$pid" >> "$NZ_TEST_PID_FILE"
   dir="$(session_dir)"
   [ -d "$dir" ]
@@ -90,4 +90,9 @@ session_dir() {
   run "$NZ" release "$pid"
   run "$NZ" clean
   [ ! -e "$dir" ]
+}
+
+@test "the tmpdir Ledger line has - in its PID, start and PGID fields" {
+  "$NZ" run -- true
+  [ "$(awk -F'\t' '$1 == "tmpdir" { print $2 $3 $4 }' "$LEDGER")" = "---" ]
 }
