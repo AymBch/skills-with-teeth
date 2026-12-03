@@ -6,7 +6,9 @@
 # Two groups. The "stub" tests put a fake `docker` first on PATH, so they run
 # everywhere and prove the argv the CLI builds. The "real docker" tests start
 # real containers and skip with a reason when there is no docker, no daemon or
-# no local image (the macOS CI runner has none).
+# no local image (the macOS CI runner has none). Only the tests whose names
+# start with "real docker:" need a running docker daemon; the "stub:" tests and
+# "clean succeeds with no docker on PATH" need none.
 
 bats_require_minimum_version 1.5.0
 
