@@ -19,7 +19,7 @@ no-zombies records everything the agent starts in a **Ledger**, with proof of id
 ### Install
 
 ```
-/plugin marketplace add skills-with-teeth/skills-with-teeth
+/plugin marketplace add AymBch/skills-with-teeth
 /plugin install no-zombies@skills-with-teeth
 ```
 
