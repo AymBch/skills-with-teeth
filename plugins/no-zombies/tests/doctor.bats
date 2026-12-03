@@ -9,6 +9,7 @@ teardown() {
 }
 
 @test "plugin metadata files are valid JSON" {
+  command -v python3 >/dev/null || skip "python3 needed as the JSON oracle"
   local repo_root
   repo_root="$(cd "$BATS_TEST_DIRNAME/../../.." && pwd)"
   python3 -m json.tool "$repo_root/.claude-plugin/marketplace.json" >/dev/null
