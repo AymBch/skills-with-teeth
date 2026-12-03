@@ -17,7 +17,8 @@ nz_run() {
   fi
   nz_ledger_init || return 1
 
-  local tmp fifo pid start pgid now rc
+  local tmp fifo pid start pgid now rc marker
+  marker="$(nz_marker_new)"
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/nz-run.XXXXXX")" || return 1
   fifo="$tmp/go"
   mkfifo "$fifo" || { rm -rf "$tmp"; return 1; }
@@ -28,6 +29,7 @@ nz_run() {
     exec 3< "$fifo"
     read -r _ <&3
     exec 3<&-
+    export "$NZ_MARKER_VAR=$marker"
     exec "$@"
   ) &
   pid=$!
@@ -57,6 +59,7 @@ nz_run() {
     kill -0 "$pid" 2>/dev/null || break
   done
   trap - INT TERM
+  nz_marker_record "$marker" "$*"
   rm -rf "$tmp"
   return "$rc"
 }
