@@ -17,13 +17,14 @@ nz_marker_new() {
 }
 
 # Succeed if the process <pid> carries <VAR>=<value> in its environment.
-# Linux reads /proc/<pid>/environ; macOS uses `ps -E`. An unreadable
-# environment is a failure: no guessing.
+# Linux reads <proc>/<pid>/environ (<proc> is /proc; NZ_PROC_DIR overrides it
+# for tests); macOS uses `ps -E`. An unreadable environment is a failure: no
+# guessing.
 nz_marker_has() {
-  local pid="$1" entry="$2"
-  if [[ -d /proc/self ]]; then
-    [[ -r "/proc/$pid/environ" ]] || return 1
-    tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -qxF -- "$entry"
+  local pid="$1" entry="$2" pd="${NZ_PROC_DIR:-/proc}"
+  if [[ -d "$pd/self" ]]; then
+    [[ -r "$pd/$pid/environ" ]] || return 1
+    tr '\0' '\n' < "$pd/$pid/environ" 2>/dev/null | grep -qxF -- "$entry"
     return
   fi
   LC_ALL=C ps -E -ww -o command= -p "$pid" 2>/dev/null |
