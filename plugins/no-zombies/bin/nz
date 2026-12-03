@@ -19,6 +19,8 @@ source "$NZ_BIN_DIR/lib/marker.sh"
 source "$NZ_BIN_DIR/lib/docker.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/clean.sh
 source "$NZ_BIN_DIR/lib/clean.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/suspect.sh
+source "$NZ_BIN_DIR/lib/suspect.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/report.sh
 source "$NZ_BIN_DIR/lib/report.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/config.sh
@@ -36,8 +38,11 @@ case "${1:-}" in
     ;;
   run)
     shift
+    nz_suspect_run_mark begin
     nz_run "$@"
-    exit $?
+    rc=$?
+    nz_suspect_run_mark end
+    exit "$rc"
     ;;
   clean)
     nz_clean
@@ -61,6 +66,11 @@ case "${1:-}" in
   docker-shim)
     shift
     nz_docker_shim "$@"
+    exit $?
+    ;;
+  kill-suspect)
+    shift
+    nz_kill_suspect "$@"
     exit $?
     ;;
   sweep)
