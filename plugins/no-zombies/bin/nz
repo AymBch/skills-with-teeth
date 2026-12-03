@@ -19,6 +19,10 @@ source "$NZ_BIN_DIR/lib/report.sh"
 source "$NZ_BIN_DIR/lib/config.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/rules.sh
 source "$NZ_BIN_DIR/lib/rules.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/worktree.sh
+source "$NZ_BIN_DIR/lib/worktree.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/sockets.sh
+source "$NZ_BIN_DIR/lib/sockets.sh"
 
 case "${1:-}" in
   doctor)
