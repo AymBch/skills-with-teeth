@@ -59,11 +59,11 @@ ledger_file() {
 # Wait (max 5 s) until the session Ledger has a line.
 wait_for_ledger() {
   local i=0
-  while [ ! -s "$(ledger_file)" ] && [ "$i" -lt 50 ]; do
+  while [ -z "$(ledger_process_pid "$(ledger_file)" 2>/dev/null)" ] && [ "$i" -lt 50 ]; do
     sleep 0.1
     i=$((i + 1))
   done
-  [ -s "$(ledger_file)" ]
+  [ -n "$(ledger_process_pid "$(ledger_file)")" ]
 }
 
 @test "run passes through exit code and output" {
@@ -76,7 +76,7 @@ wait_for_ledger() {
   run "$NZ" run -- bash -c 'sleep 0.3'
   [ "$status" -eq 0 ]
   local line
-  line="$(nz_ledger_read)"
+  line="$(nz_ledger_read | awk -F'\t' '$1 == "process"')"
   [ "$(printf '%s\n' "$line" | wc -l | tr -d ' ')" = "1" ]
   local kind pid start pgid cmd time state
   IFS=$'\t' read -r kind pid start pgid cmd time state <<< "$line"
@@ -93,7 +93,7 @@ wait_for_ledger() {
   run "$NZ" run -- bash -c $'true\t\n# tab and newline'
   [ "$status" -eq 0 ]
   local line cmd
-  line="$(nz_ledger_read)"
+  line="$(nz_ledger_read | awk -F'\t' '$1 == "process"')"
   [ "$(printf '%s\n' "$line" | wc -l | tr -d ' ')" = "1" ]
   IFS=$'\t' read -r _ _ _ _ cmd _ <<< "$line"
   [[ "$(nz_ledger_unescape "$cmd")" == *$'true\t\n# tab and newline'* ]]

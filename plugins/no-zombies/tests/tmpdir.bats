@@ -21,7 +21,7 @@ session_dir() {
 }
 
 @test "mktemp inside a wrapped command lands in the session dir" {
-  run "$NZ" run -- bash -c 'mktemp'
+  run "$NZ" run -- bash -c 'mktemp -t nz.XXXXXX'
   [ "$status" -eq 0 ]
   local dir
   dir="$(session_dir)"
@@ -73,7 +73,7 @@ session_dir() {
 @test "the dir is kept while a Kept process runs, deleted after release and clean" {
   local f="$LEDGER" i=0 pid dir
   ("$NZ" run -- sleep 600 >/dev/null 2>&1 3>&- &)
-  while [ ! -s "$f" ] && [ "$i" -lt 50 ]; do
+  while [ -z "$(ledger_process_pid "$f" 2>/dev/null)" ] && [ "$i" -lt 50 ]; do
     sleep 0.1
     i=$((i + 1))
   done

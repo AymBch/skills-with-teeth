@@ -33,7 +33,7 @@ wait_gone() {
 start_owned() {
   local f="$XDG_STATE_HOME/no-zombies/$NZ_SESSION.tsv" i=0 pid
   ("$NZ" run -- sleep 600 >/dev/null 2>&1 3>&- &)
-  while [ ! -s "$f" ] && [ "$i" -lt 50 ]; do
+  while [ -z "$(ledger_process_pid "$f" 2>/dev/null)" ] && [ "$i" -lt 50 ]; do
     sleep 0.1
     i=$((i + 1))
   done
