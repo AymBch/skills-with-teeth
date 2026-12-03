@@ -11,6 +11,8 @@ source "$NZ_BIN_DIR/lib/common.sh"
 source "$NZ_BIN_DIR/lib/ledger.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/proc.sh
 source "$NZ_BIN_DIR/lib/proc.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/marker.sh
+source "$NZ_BIN_DIR/lib/marker.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/clean.sh
 source "$NZ_BIN_DIR/lib/clean.sh"
 

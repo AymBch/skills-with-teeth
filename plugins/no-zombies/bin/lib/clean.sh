@@ -40,17 +40,19 @@ nz_run() {
     kill -0 "$pid" 2>/dev/null || break
   done
   trap - INT TERM
+  nz_marker_record "$NZ_RUN_MARKER" "$*"
   rm -rf "$tmp"
   return "$rc"
 }
 
 # Start the held command and record it. On success it is running in its own
-# group and its Ledger line is written; sets NZ_RUN_PID, NZ_RUN_PGID and
-# NZ_RUN_TMP. On failure (non-zero) nothing is left running or on disk.
+# group and its Ledger line is written; sets NZ_RUN_PID, NZ_RUN_PGID,
+# NZ_RUN_TMP and NZ_RUN_MARKER (the session marker exported to the command). On failure (non-zero) nothing is left running or on disk.
 nz_run_hold() {
   nz_ledger_init || return 1
 
-  local tmp fifo pid start pgid now
+  local tmp fifo pid start pgid now marker
+  marker="$(nz_marker_new)"
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/nz-run.XXXXXX")" || return 1
   fifo="$tmp/go"
   mkfifo "$fifo" || { rm -rf "$tmp"; return 1; }
@@ -61,6 +63,7 @@ nz_run_hold() {
     exec 3< "$fifo"
     read -r _ <&3
     exec 3<&-
+    export "$NZ_MARKER_VAR=$marker"
     exec "$@"
   ) &
   pid=$!
@@ -83,6 +86,7 @@ nz_run_hold() {
   NZ_RUN_PID="$pid"
   NZ_RUN_PGID="$pgid"
   NZ_RUN_TMP="$tmp"
+  NZ_RUN_MARKER="$marker"
 }
 
 # True if the group id is one `nz clean` may signal: a plain number above 1
