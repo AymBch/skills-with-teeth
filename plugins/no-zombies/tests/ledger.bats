@@ -48,3 +48,70 @@ stat_owner_mode() {
 
   [ "$(nz_ledger_unescape "$stored_cmd")" = "$cmd" ]
 }
+
+@test "perms refused: group-writable Ledger dir, nothing written" {
+  mkdir -p "$XDG_STATE_HOME/no-zombies"
+  chmod 0770 "$XDG_STATE_HOME/no-zombies"
+
+  run nz_ledger_append process 1 2 3 "cmd" 4 Owned
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"writable by group or others"* ]]
+  [ ! -e "$(ledger_file)" ]
+}
+
+@test "perms refused: other-writable Ledger dir, nothing written" {
+  mkdir -p "$XDG_STATE_HOME/no-zombies"
+  chmod 0702 "$XDG_STATE_HOME/no-zombies"
+
+  run nz_ledger_append process 1 2 3 "cmd" 4 Owned
+  [ "$status" -ne 0 ]
+  [ ! -e "$(ledger_file)" ]
+}
+
+@test "perms refused: group-writable Ledger file, nothing appended" {
+  nz_ledger_append process 1 2 3 "first" 4 Owned
+  chmod 0660 "$(ledger_file)"
+  local before
+  before="$(cat "$(ledger_file)")"
+
+  run nz_ledger_append process 5 6 7 "second" 8 Owned
+  [ "$status" -ne 0 ]
+  [ "$(cat "$(ledger_file)")" = "$before" ]
+
+  run nz_ledger_read
+  [ "$status" -ne 0 ]
+}
+
+@test "perms refused: Ledger dir that is a symlink, nothing written" {
+  mkdir -p "$BATS_TEST_TMPDIR/elsewhere"
+  chmod 0700 "$BATS_TEST_TMPDIR/elsewhere"
+  mkdir -p "$XDG_STATE_HOME"
+  ln -s "$BATS_TEST_TMPDIR/elsewhere" "$XDG_STATE_HOME/no-zombies"
+
+  run nz_ledger_append process 1 2 3 "cmd" 4 Owned
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"symlink"* ]]
+  [ -z "$(ls -A "$BATS_TEST_TMPDIR/elsewhere")" ]
+}
+
+@test "perms refused: Ledger file that is a symlink, target untouched" {
+  mkdir -p "$XDG_STATE_HOME/no-zombies"
+  chmod 0700 "$XDG_STATE_HOME/no-zombies"
+  : > "$BATS_TEST_TMPDIR/target"
+  chmod 0600 "$BATS_TEST_TMPDIR/target"
+  ln -s "$BATS_TEST_TMPDIR/target" "$(ledger_file)"
+
+  run nz_ledger_append process 1 2 3 "cmd" 4 Owned
+  [ "$status" -ne 0 ]
+  [ ! -s "$BATS_TEST_TMPDIR/target" ]
+}
+
+@test "a new Ledger dir is created 0700 and its file 0600" {
+  nz_ledger_append process 1 2 3 "cmd" 4 Owned
+  [ "$(stat_owner_mode "$XDG_STATE_HOME/no-zombies" | cut -d' ' -f2)" = "700" ]
+  [ "$(stat_owner_mode "$(ledger_file)" | cut -d' ' -f2)" = "600" ]
+}
+
+@test "perms refused: Ledger dir owned by another user" {
+  skip "needs a second user or root to chown; not feasible in CI"
+}
