@@ -18,6 +18,8 @@ nz_run() {
     return 2
   fi
   local pid pgid tmp rc
+  NZ_SESSION_TMP=""
+  nz_tmpdir_ensure 2>/dev/null || NZ_SESSION_TMP=""
   if ! nz_run_hold "$@"; then
     if [[ "${NZ_FAIL_OPEN:-}" == "1" ]]; then
       nz_log_wrap_failure "nz run could not record the command; ran it unrecorded: $(nz_ledger_escape "$*")"
@@ -61,6 +63,9 @@ nz_run_hold() {
     exec 3< "$fifo"
     read -r _ <&3
     exec 3<&-
+    if [[ -n "${NZ_SESSION_TMP:-}" ]]; then
+      export TMPDIR="$NZ_SESSION_TMP"
+    fi
     exec "$@"
   ) &
   pid=$!
@@ -160,6 +165,8 @@ nz_clean() {
     done
   fi
 
+  keep="$(nz_tmpdir_clean_lines "$keep")"
+  [[ -z "$keep" ]] || keep+=$'\n'
   printf '%s' "$keep" | nz_ledger_replace
 }
 
