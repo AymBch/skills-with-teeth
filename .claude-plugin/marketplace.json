@@ -1,0 +1,16 @@
+{
+  "name": "skills-with-teeth",
+  "owner": {
+    "name": "skills-with-teeth"
+  },
+  "description": "Skills for AI coding agents about reliability and security",
+  "version": "0.1.0",
+  "plugins": [
+    {
+      "name": "no-zombies",
+      "source": "./plugins/no-zombies",
+      "description": "Record every resource an agent starts and remove its Zombies at session end",
+      "version": "0.1.0"
+    }
+  ]
+}
