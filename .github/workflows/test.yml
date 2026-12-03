@@ -32,7 +32,7 @@ jobs:
           sudo "$RUNNER_TEMP/bats-core/install.sh" /usr/local
 
       - name: shellcheck
-        run: shellcheck plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/common.sh plugins/no-zombies/tests/helpers.bash
+        run: shellcheck -x -P plugins/no-zombies/bin plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/*.sh plugins/no-zombies/tests/helpers.bash plugins/no-zombies/tests/fixtures/leak.sh
 
       - name: bats (Linux)
         if: runner.os == 'Linux'

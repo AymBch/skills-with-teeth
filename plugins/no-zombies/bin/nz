@@ -1,16 +1,31 @@
 #!/usr/bin/env bash
 
-# no-zombies `nz` CLI dispatcher. All logic lives in bin/lib/common.sh.
+# no-zombies `nz` CLI dispatcher. All logic lives in bin/lib/.
 
 set -u
 
 NZ_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=plugins/no-zombies/bin/lib/common.sh
 source "$NZ_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/ledger.sh
+source "$NZ_BIN_DIR/lib/ledger.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/proc.sh
+source "$NZ_BIN_DIR/lib/proc.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/clean.sh
+source "$NZ_BIN_DIR/lib/clean.sh"
 
 case "${1:-}" in
   doctor)
     nz_doctor
+    ;;
+  run)
+    shift
+    nz_run "$@"
+    exit $?
+    ;;
+  clean)
+    nz_clean
+    exit $?
     ;;
   *)
     nz_usage

@@ -82,10 +82,10 @@ nz_ledger_init() {
       printf 'nz: Ledger dir %s exists and is not a directory; refusing to use the Ledger\n' "$dir" >&2
       return 1
     fi
-    mkdir -p "$dir" 2>/dev/null && chmod 0700 "$dir" || {
+    if ! mkdir -p "$dir" 2>/dev/null || ! chmod 0700 "$dir"; then
       printf 'nz: cannot create Ledger dir %s\n' "$dir" >&2
       return 1
-    }
+    fi
   fi
   nz_ledger_check
 }
@@ -140,6 +140,23 @@ nz_ledger_append() {
   fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
     "$kind" "$pid" "$start" "$pgid" "$(nz_ledger_escape "$cmd")" "$time" "$state" >> "$file"
+}
+
+# Replace the session's Ledger content with stdin (kept lines, already
+# escaped). Written to a 0600 temp file in the Ledger dir, then renamed over
+# the Ledger, so a crash never leaves a half-written file. Refuses on failed
+# safety checks.
+nz_ledger_replace() {
+  nz_ledger_check || return 1
+  local file tmp
+  file="$(nz_ledger_path)" || return 1
+  [[ -e "$file" ]] || return 0
+  tmp="$(umask 077; mktemp "$(nz_ledger_dir)/.replace.XXXXXX")" || return 1
+  if cat > "$tmp" && mv -f "$tmp" "$file"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
 }
 
 # Print the session's Ledger lines to stdout, command fields still escaped
