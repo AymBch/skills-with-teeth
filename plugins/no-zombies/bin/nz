@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+
+# no-zombies `nz` CLI dispatcher. All logic lives in bin/lib/.
+
+set -u
+
+NZ_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=plugins/no-zombies/bin/lib/common.sh
+source "$NZ_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/ledger.sh
+source "$NZ_BIN_DIR/lib/ledger.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/proc.sh
+source "$NZ_BIN_DIR/lib/proc.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/tmpdir.sh
+source "$NZ_BIN_DIR/lib/tmpdir.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/marker.sh
+source "$NZ_BIN_DIR/lib/marker.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/docker.sh
+source "$NZ_BIN_DIR/lib/docker.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/clean.sh
+source "$NZ_BIN_DIR/lib/clean.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/suspect.sh
+source "$NZ_BIN_DIR/lib/suspect.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/report.sh
+source "$NZ_BIN_DIR/lib/report.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/config.sh
+source "$NZ_BIN_DIR/lib/config.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/rules.sh
+source "$NZ_BIN_DIR/lib/rules.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/worktree.sh
+source "$NZ_BIN_DIR/lib/worktree.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/sockets.sh
+source "$NZ_BIN_DIR/lib/sockets.sh"
+
+case "${1:-}" in
+  doctor)
+    nz_doctor
+    ;;
+  run)
+    shift
+    nz_suspect_run_mark begin
+    nz_run "$@"
+    rc=$?
+    nz_suspect_run_mark end
+    exit "$rc"
+    ;;
+  clean)
+    nz_clean
+    exit $?
+    ;;
+  keep)
+    shift
+    nz_keep "$@"
+    exit $?
+    ;;
+  release)
+    shift
+    nz_release "$@"
+    exit $?
+    ;;
+  report)
+    shift
+    nz_report "$@"
+    exit $?
+    ;;
+  docker-shim)
+    shift
+    nz_docker_shim "$@"
+    exit $?
+    ;;
+  kill-suspect)
+    shift
+    nz_kill_suspect "$@"
+    exit $?
+    ;;
+  sweep)
+    nz_sweep
+    exit $?
+    ;;
+  check)
+    shift
+    [[ "${1:-}" == "--" ]] && shift
+    nz_check "$@"
+    exit $?
+    ;;
+  *)
+    nz_usage
+    ;;
+esac
