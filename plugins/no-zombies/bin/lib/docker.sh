@@ -19,6 +19,7 @@
 # PreToolUse hook; the hook only wraps the command in `nz run`.
 
 NZ_DOCKER_LABEL_KEY="nz.session"
+NZ_DOCKER_RECORDED=" "
 
 # True for a session id that is safe in a label filter.
 nz_docker_safe_session() {
@@ -39,6 +40,23 @@ nz_docker_make_shim() {
   } > "$tmp/shim/docker" || return 1
   chmod 700 "$tmp/shim/docker" || return 1
   printf '%s\n' "$tmp/shim"
+}
+
+# nz_docker_record_new <real docker> <ids before up> <compose options...>
+# Append the project's containers that are not in the before list to the
+# Ledger (`compose up` has no label flag). One that existed before is not
+# ours (a Decoy). Each id is recorded once per shim run (NZ_DOCKER_RECORDED).
+nz_docker_record_new() {
+  local real="$1" before="$2" id after
+  shift 2
+  after="$("$real" "$@" ps -aq 2>/dev/null)"
+  for id in $after; do
+    [[ "$id" =~ ^[0-9a-f]+$ ]] || continue
+    case " $(printf '%s ' "$before")" in *" $id "*) continue ;; esac
+    case "$NZ_DOCKER_RECORDED" in *" $id "*) continue ;; esac
+    NZ_DOCKER_RECORDED+="$id "
+    nz_ledger_append container "$id" - - "docker compose up" "$(date +%s)" Owned 2>/dev/null
+  done
 }
 
 # nz docker-shim <docker args>: run the real docker with the session label.
@@ -68,28 +86,38 @@ nz_docker_shim() {
   if [[ "${1:-}" == "compose" ]]; then
     # Collect the options before `up`, so `ps` can use the same project.
     local -a pre=(compose) all=("$@")
-    local arg found=0
+    # `up` counts only as the first non-option token; the value of a known
+    # option (`-p up`, `-f up`) is skipped.
+    local arg found=0 skip=0
     shift
     for arg in "$@"; do
-      if [[ "$arg" == "up" ]]; then
-        found=1
-        break
+      if [[ $skip -eq 1 ]]; then
+        skip=0
+      else
+        case "$arg" in
+          -f | -p | --file | --project-name | --profile | --env-file | --project-directory) skip=1 ;;
+          -*) ;;
+          up) found=1; break ;;
+          *) break ;;
+        esac
       fi
       pre+=("$arg")
     done
     if [[ $found -eq 1 ]]; then
-      local rc id before after
+      local rc before pid
       before="$("$real" "${pre[@]}" ps -aq 2>/dev/null)"
-      "$real" "${all[@]}"
-      rc=$?
-      # `compose up` has no label flag: record the containers that are new
-      # after `up`. One that existed before is not ours (a Decoy).
-      after="$("$real" "${pre[@]}" ps -aq 2>/dev/null)"
-      for id in $after; do
-        [[ "$id" =~ ^[0-9a-f]+$ ]] || continue
-        case " $(printf '%s ' "$before")" in *" $id "*) continue ;; esac
-        nz_ledger_append container "$id" - - "docker compose up" "$(date +%s)" Owned 2>/dev/null
+      # Run `up` in the background and record while it runs: a foreground
+      # `up` blocks until `nz clean` kills it, so recording after it returns
+      # would be too late.
+      "$real" "${all[@]}" <&0 &
+      pid=$!
+      while kill -0 "$pid" 2>/dev/null; do
+        nz_docker_record_new "$real" "$before" "${pre[@]}"
+        sleep 1
       done
+      wait "$pid"
+      rc=$?
+      nz_docker_record_new "$real" "$before" "${pre[@]}"
       return "$rc"
     fi
   fi
@@ -99,11 +127,11 @@ nz_docker_shim() {
 # Remove this session's containers: those carrying its label plus the ids
 # `compose up` recorded in the Ledger (passed as arguments). `docker stop -t 5`,
 # then `docker rm`, then a re-check by id. Returns 1 when docker is absent, its
-# daemon is down or a container is still there (the caller keeps the Ledger
+# daemon is down, the session id is unsafe or a container is still there (the caller keeps the Ledger
 # lines for a later sweep), 0 otherwise.
 nz_docker_clean() {
   command -v docker >/dev/null 2>&1 || return 1
-  nz_docker_safe_session "${NZ_SESSION:-}" || return 0
+  nz_docker_safe_session "${NZ_SESSION:-}" || return 1
   local listed id
   listed="$(docker ps -aq --filter "label=$NZ_DOCKER_LABEL_KEY=$NZ_SESSION" 2>/dev/null)" || return 1
   local ids=" "

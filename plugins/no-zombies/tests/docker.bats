@@ -57,6 +57,8 @@ case "$1" in
       n=$(( $(ls "$d/c" | wc -l) + 1 ))
       id="$(printf '%012x' "$n")"
       printf 'compose %s\n' "$*" > "$d/c/$id"
+      # a foreground up blocks until it is killed
+      if [ -n "$STUB_UP_BLOCK" ]; then sleep 30; fi
     elif [[ " $* " == *" ps "* ]]; then
       grep -l '^compose' "$d"/c/* 2>/dev/null | while read -r f; do basename "$f"; done
     fi
@@ -136,6 +138,20 @@ EOF
   [ "$status" -eq 0 ]
   [ -f "$STUB_DIR/c/0000000000aa" ]
   [ "$(ls "$STUB_DIR/c" | wc -l)" -eq 1 ]
+}
+
+@test "stub: a foreground compose up is recorded while it blocks, so clean removes it" {
+  make_stub
+  STUB_UP_BLOCK=1 "$NZ" run -- docker compose up >/dev/null 2>&1 &
+  local i
+  for i in $(seq 1 100); do
+    grep -q '^container' "$XDG_STATE_HOME/no-zombies/$NZ_SESSION.tsv" 2>/dev/null && break
+    sleep 0.1
+  done
+  grep -q '^container' "$XDG_STATE_HOME/no-zombies/$NZ_SESSION.tsv"
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  [ "$(ls "$STUB_DIR/c" | wc -l)" -eq 0 ]
 }
 
 @test "stub: when rm fails the Ledger keeps the container for a later sweep" {
