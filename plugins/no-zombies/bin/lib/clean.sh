@@ -8,16 +8,49 @@
 # and pass through its output and exit code. The command is held (blocked on a
 # FIFO, exec'd only afterwards) until its Ledger line is written, so even an
 # instant command is recorded with a real start time. If the Ledger is
-# refused, the command does not run.
+# refused, the command does not run, unless NZ_FAIL_OPEN=1 (set by the hook
+# wrapper, ADR 0007): then the failure goes to wrap-failures.log and the
+# command runs unrecorded, so a broken Ledger never blocks the agent's work.
 nz_run() {
   [[ "${1:-}" == "--" ]] && shift
   if [[ $# -eq 0 ]]; then
     printf '%s\n' "usage: nz run -- <cmd> [args...]" >&2
     return 2
   fi
+  local pid pgid tmp rc
+  if ! nz_run_hold "$@"; then
+    if [[ "${NZ_FAIL_OPEN:-}" == "1" ]]; then
+      nz_log_wrap_failure "nz run could not record the command; ran it unrecorded: $(nz_ledger_escape "$*")"
+      printf '%s\n' "nz: could not record the command in the Ledger; running it unrecorded" >&2
+      "$@"
+      return $?
+    fi
+    printf '%s\n' "nz: could not record the command in the Ledger; not running it" >&2
+    return 1
+  fi
+  pid="$NZ_RUN_PID"
+  pgid="$NZ_RUN_PGID"
+  tmp="$NZ_RUN_TMP"
+
+  # Ctrl-C and SIGTERM to nz reach the command's group, which nz left.
+  trap 'kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
+  while :; do
+    wait "$pid"
+    rc=$?
+    kill -0 "$pid" 2>/dev/null || break
+  done
+  trap - INT TERM
+  rm -rf "$tmp"
+  return "$rc"
+}
+
+# Start the held command and record it. On success it is running in its own
+# group and its Ledger line is written; sets NZ_RUN_PID, NZ_RUN_PGID and
+# NZ_RUN_TMP. On failure (non-zero) nothing is left running or on disk.
+nz_run_hold() {
   nz_ledger_init || return 1
 
-  local tmp fifo pid start pgid now rc
+  local tmp fifo pid start pgid now
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/nz-run.XXXXXX")" || return 1
   fifo="$tmp/go"
   mkfifo "$fifo" || { rm -rf "$tmp"; return 1; }
@@ -39,7 +72,6 @@ nz_run() {
   now="$(date +%s)"
   if [[ -z "$start" || -z "$pgid" ]] ||
     ! nz_ledger_append process "$pid" "$start" "$pgid" "$*" "$now" Owned; then
-    printf '%s\n' "nz: could not record the command in the Ledger; not running it" >&2
     exec 4>&-
     kill -KILL "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
@@ -48,17 +80,9 @@ nz_run() {
   fi
   printf 'go\n' >&4
   exec 4>&-
-
-  # Ctrl-C and SIGTERM to nz reach the command's group, which nz left.
-  trap 'kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
-  while :; do
-    wait "$pid"
-    rc=$?
-    kill -0 "$pid" 2>/dev/null || break
-  done
-  trap - INT TERM
-  rm -rf "$tmp"
-  return "$rc"
+  NZ_RUN_PID="$pid"
+  NZ_RUN_PGID="$pgid"
+  NZ_RUN_TMP="$tmp"
 }
 
 # True if the group id is one `nz clean` may signal: a plain number above 1
@@ -137,4 +161,35 @@ nz_clean() {
   fi
 
   printf '%s' "$keep" | nz_ledger_replace
+}
+
+# nz sweep: clean the Ledgers of sessions that ended without cleaning up
+# (crash, kill, reboot). Records the current session as live, then for every
+# other session Ledger whose recorded owner is gone (nz_session_state "dead":
+# a sidecar with a dead pid or changed start time) runs nz_clean with the same
+# identity checks. A live session's Ledger is never touched; a session with no
+# sidecar (unknown) or an unsafe one is skipped. A swept Ledger is removed once no
+# lines are left (non-Owned lines such as Kept stay), and then so is its
+# sidecar.
+nz_sweep() {
+  nz_ledger_init || return 1
+  nz_session_record || printf '%s\n' "nz: continuing the sweep without recording this session" >&2
+
+  local dir file session state rc=0
+  dir="$(nz_ledger_dir)"
+  for file in "$dir"/*.tsv; do
+    [[ -e "$file" || -L "$file" ]] || continue
+    session="$(basename "$file" .tsv)"
+    [[ "$session" != "${NZ_SESSION:-}" ]] || continue
+    state="$(nz_session_state "$session")"
+    [[ "$state" == "dead" ]] || continue
+    if ( NZ_SESSION="$session"; nz_clean ); then
+      if [[ ! -s "$file" ]]; then
+        rm -f "$file" "$(nz_session_path "$session")"
+      fi
+    else
+      rc=1
+    fi
+  done
+  return "$rc"
 }

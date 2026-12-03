@@ -27,6 +27,10 @@ case "${1:-}" in
     nz_clean
     exit $?
     ;;
+  sweep)
+    nz_sweep
+    exit $?
+    ;;
   *)
     nz_usage
     ;;
