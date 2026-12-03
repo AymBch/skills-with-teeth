@@ -15,6 +15,10 @@ source "$NZ_BIN_DIR/lib/proc.sh"
 source "$NZ_BIN_DIR/lib/clean.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/report.sh
 source "$NZ_BIN_DIR/lib/report.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/config.sh
+source "$NZ_BIN_DIR/lib/config.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/rules.sh
+source "$NZ_BIN_DIR/lib/rules.sh"
 
 case "${1:-}" in
   doctor)
@@ -46,6 +50,12 @@ case "${1:-}" in
     ;;
   sweep)
     nz_sweep
+    exit $?
+    ;;
+  check)
+    shift
+    [[ "${1:-}" == "--" ]] && shift
+    nz_check "$@"
     exit $?
     ;;
   *)

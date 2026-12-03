@@ -234,3 +234,79 @@ assert "echo hi" in u["command"], u
   [ ! -e "$LDIR/wrap-failures.log" ]
   chmod 0700 "$LDIR"
 }
+
+# Prevention rules (nz check) run before wrapping.
+
+# Assert the hook denied: deny JSON, exit 0, reason names the rule and the override.
+assert_denied() {
+  local rule="$1" reason
+  [ "$status" -eq 0 ]
+  [ "$(json_get "$output" permissionDecision)" = "deny" ]
+  [ "$(json_get "$output" hookEventName)" = "PreToolUse" ]
+  [[ "$output" != *updatedInput* ]]
+  reason="$(json_get "$output" permissionDecisionReason)"
+  [[ "$reason" == *"rule $rule"* ]]
+  [[ "$reason" == *"NZ_ALLOW=$rule"* ]]
+}
+
+@test "denies a self-matching pgrep -f wait and says how to allow it" {
+  run_hook "$(hook_input d1 'while pgrep -f myserver; do sleep 1; done')"
+  assert_denied self-match-wait
+}
+
+@test "denies a sleep over 600 seconds and says how to allow it" {
+  run_hook "$(hook_input d2 'sleep 900')"
+  assert_denied long-sleep
+}
+
+@test "denies an unbounded wait loop and says how to allow it" {
+  run_hook "$(hook_input d3 'until curl -s localhost:1; do sleep 1; done')"
+  assert_denied unbounded-wait
+}
+
+@test "safe forms are still wrapped" {
+  local c
+  for c in 'pgrep -f "[m]yserver"''sleep 5' 'for i in 1 2 3; do echo $i; done'; do
+    run_hook "$(hook_input ok1 "$c")"
+    [ "$status" -eq 0 ]
+    [ "$(json_get "$output" command)" = "$(wrapped_of ok1 "$c")" ]
+  done
+}
+
+@test "NZ_ALLOW from the hook's environment allows the rule: command is wrapped" {
+  NZ_ALLOW=long-sleep run_hook "$(hook_input a1 'sleep 900')"
+  [ "$status" -eq 0 ]
+  [ "$(json_get "$output" command)" = "$(wrapped_of a1 'sleep 900')" ]
+}
+
+@test "NZ_ALLOW for one rule does not allow another" {
+  NZ_ALLOW=long-sleep run_hook "$(hook_input a2 'until false; do sleep 1; done')"
+  assert_denied unbounded-wait
+}
+
+@test "the user config file allows a rule, under XDG_CONFIG_HOME" {
+  mkdir -p "$BATS_TEST_TMPDIR/xdg/no-zombies"
+  printf 'allow long-sleep\n' > "$BATS_TEST_TMPDIR/xdg/no-zombies/config"
+  XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/xdg" run_hook "$(hook_input a3 'sleep 900')"
+  [ "$(json_get "$output" command)" = "$(wrapped_of a3 'sleep 900')" ]
+}
+
+@test "the user config file allows a rule, under HOME/.config" {
+  mkdir -p "$BATS_TEST_TMPDIR/home/.config/no-zombies"
+  printf 'allow long-sleep\n' > "$BATS_TEST_TMPDIR/home/.config/no-zombies/config"
+  unset XDG_CONFIG_HOME
+  HOME="$BATS_TEST_TMPDIR/home" run_hook "$(hook_input a4 'sleep 900')"
+  [ "$(json_get "$output" command)" = "$(wrapped_of a4 'sleep 900')" ]
+}
+
+@test "a config file in the current directory cannot allow a rule" {
+  local d="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$d/.no-zombies" "$d/.config/no-zombies" "$BATS_TEST_TMPDIR/emptyhome"
+  printf 'allow long-sleep\n' > "$d/.no-zombies/config"
+  printf 'allow long-sleep\n' > "$d/config"
+  printf 'allow long-sleep\n' > "$d/.config/no-zombies/config"
+  cd "$d"
+  unset XDG_CONFIG_HOME NZ_ALLOW
+  HOME="$BATS_TEST_TMPDIR/emptyhome" run_hook "$(hook_input a5 'sleep 900')"
+  assert_denied long-sleep
+}

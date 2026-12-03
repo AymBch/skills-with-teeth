@@ -165,6 +165,11 @@ function sq(t,  p, o) {
 BEGIN {
   SQ = sprintf("%c", 39)
   for (k = 1; k < 256; k++) ord[sprintf("%c", k)] = k
+  # Deny mode: encode the reason (from the environment) as the deny answer.
+  if (mode == "deny") {
+    printf "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"%s\"}}\n", jesc(ENVIRON["NZ_HOOK_REASON"])
+    exit 0
+  }
 }
 { s = s $0 "\n" }
 END {
@@ -177,6 +182,8 @@ END {
   if (!have_sid || !have_cmd) { print "no session_id or tool_input.command" > "/dev/stderr"; exit 1 }
   if (sid !~ /^[A-Za-z0-9._-]+$/ || sid == "." || sid == "..") { print "unsafe session_id" > "/dev/stderr"; exit 1 }
   if (cmd == "") exit 3
+  # Raw mode: print the decoded command for `nz check`, nothing else.
+  if (mode == "raw") { printf "%s", cmd; exit 0 }
   # Fail open: NZ_FAIL_OPEN makes nz run the command unrecorded when it cannot
   # record it; with no executable nz the original command runs as is.
   wrapped = "if [ -x " sq(nz) " ]; then NZ_FAIL_OPEN=1 NZ_SESSION=" sid " " sq(nz) " run -- bash -c " sq(cmd) "; else bash -c " sq(cmd) "; fi"
@@ -189,9 +196,20 @@ END {
 '
 
 main() {
-  local out rc err_file reason
+  local out rc err_file reason input raw msg crc
+  input="$(cat)"
+  # Prevention rules first: a denied command is never wrapped. Any other
+  # outcome of the check, an error included, fails open to the wrap.
+  if raw="$(LC_ALL=C awk -v mode=raw "$AWK_PROGRAM" <<< "$input" 2>/dev/null)" && [[ -n "$raw" ]]; then
+    msg="$("$NZ_BIN" check -- "$raw" 2>/dev/null)"
+    crc=$?
+    if [[ "$crc" -eq 2 ]]; then
+      NZ_HOOK_REASON="$msg" LC_ALL=C awk -v mode=deny "$AWK_PROGRAM" </dev/null
+      return 0
+    fi
+  fi
   err_file="$(mktemp "${TMPDIR:-/tmp}/nz-hook.XXXXXX" 2>/dev/null)" || err_file=/dev/null
-  out="$(LC_ALL=C awk -v nz="$NZ_BIN" "$AWK_PROGRAM" 2>"$err_file")"
+  out="$(LC_ALL=C awk -v nz="$NZ_BIN" "$AWK_PROGRAM" <<< "$input" 2>"$err_file")"
   rc=$?
   case "$rc" in
     0)
