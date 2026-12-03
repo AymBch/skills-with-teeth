@@ -77,6 +77,8 @@ SHIM
   chmod +x "$BATS_TEST_TMPDIR/shim/ps"
 }
 
+# Fixtures must never depend on `ps` to be cleaned up: children are reaped,
+# and parentless fixtures self-expire after 120 s.
 # Kill only what this test created, and only while it is still what it was:
 # a `sleep 4711`, or the helper script's server.
 teardown() {
