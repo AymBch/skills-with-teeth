@@ -41,6 +41,9 @@ nz_run() {
   done
   trap - INT TERM
   rm -rf "$tmp"
+  if [[ "$rc" -eq 0 ]]; then
+    nz_worktree_record "$@"
+  fi
   return "$rc"
 }
 
