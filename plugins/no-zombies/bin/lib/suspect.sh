@@ -106,7 +106,7 @@ nz_suspect_shortlist() {
   esac
 }
 
-# Print one line per Suspect: "<pid><TAB><command><TAB><evidence>".
+# Print one line per Suspect: "<pid><TAB><command><TAB><evidence><TAB><start time>".
 #
 # One ps call lists the candidates (the user's, PPID 1, no TTY) with their
 # start epoch worked out from ps etime ([[dd-]hh:]mm:ss, the same text on BSD
@@ -163,7 +163,7 @@ nz_suspect_list() {
         "$dir"/*.tsv 2>/dev/null; then
         continue
       fi
-      printf '%s\t%s\t%s\n' "$pid" "$cmd" "$ev"
+      printf '%s\t%s\t%s\t%s\n' "$pid" "$cmd" "$ev" "$start"
     done
 }
 
@@ -172,7 +172,7 @@ nz_suspect_report() {
   local list pid cmd ev
   list="$(nz_suspect_list)"
   [[ -n "$list" ]] || return 0
-  while IFS=$'\t' read -r pid cmd ev; do
+  while IFS=$'\t' read -r pid cmd ev _; do
     printf 'Suspect: %s %s (parentless, no TTY; %s)\n' "$pid" "$cmd" "$ev"
   done <<< "$list"
   printf '%s\n' "Suspects are not Owned and nz clean never removes them. Ask the user, then: nz kill-suspect <id> --yes"
@@ -191,6 +191,7 @@ nz_kill_suspect() {
   done
   if [[ ! "$id" =~ ^[0-9]+$ ]]; then
     printf '%s\n' "usage: nz kill-suspect <id> --yes (id is the pid shown by nz report)" >&2
+  id=$((10#$id))
     return 2
   fi
   local line cmd ev start cur i=0
@@ -199,13 +200,17 @@ nz_kill_suspect() {
     printf 'nz: %s is not a Suspect now (it must be your own parentless process with no TTY and evidence); nothing killed\n' "$id" >&2
     return 1
   fi
-  IFS=$'\t' read -r _ cmd ev <<< "$line"
+  IFS=$'\t' read -r _ cmd ev start <<< "$line"
   if [[ $yes -ne 1 ]]; then
     printf 'Suspect: %s %s (%s)\n' "$id" "$cmd" "$ev"
     printf '%s\n' "nz: not removed. Ask the user, then run: nz kill-suspect $id --yes" >&2
     return 2
   fi
-  start="$(nz_proc_start_time "$id")" || { printf 'nz: %s is already gone\n' "$id"; return 0; }
+  cur="$(nz_proc_start_time "$id")" || { printf 'nz: %s is already gone\n' "$id"; return 0; }
+  if [[ -z "$start" || "$cur" != "$start" ]]; then
+    printf 'nz: %s changed since it was listed (PID reused?); nothing killed\n' "$id" >&2
+    return 1
+  fi
   kill -TERM "$id" 2>/dev/null
   while (( i < 50 )) && kill -0 "$id" 2>/dev/null; do
     sleep 0.1
