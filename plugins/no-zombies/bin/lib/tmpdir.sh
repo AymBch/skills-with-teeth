@@ -7,6 +7,9 @@
 # the Ledger as a "tmpdir" line (the path is the command field, state Owned).
 # `nz clean` deletes exactly that path, and keeps it while a Kept process of
 # the session is still running.
+#
+# Limit: macOS mktemp ignores TMPDIR (even with -t), so only tools that honour
+# TMPDIR land in the session dir.
 
 # Name prefix of every session temp dir.
 NZ_TMPDIR_PREFIX="nz-session."
