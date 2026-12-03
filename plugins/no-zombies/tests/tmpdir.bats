@@ -21,7 +21,7 @@ session_dir() {
 }
 
 @test "mktemp inside a wrapped command lands in the session dir" {
-  run "$NZ" run -- bash -c 'mktemp -t nz.XXXXXX'
+  run "$NZ" run -- bash -c 'mktemp "$TMPDIR/nz.XXXXXX"'
   [ "$status" -eq 0 ]
   local dir
   dir="$(session_dir)"
