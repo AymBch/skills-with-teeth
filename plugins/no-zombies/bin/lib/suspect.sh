@@ -191,9 +191,9 @@ nz_kill_suspect() {
   done
   if [[ ! "$id" =~ ^[0-9]+$ ]]; then
     printf '%s\n' "usage: nz kill-suspect <id> --yes (id is the pid shown by nz report)" >&2
-  id=$((10#$id))
     return 2
   fi
+  id=$((10#$id))
   local line cmd ev start cur i=0
   line="$(nz_suspect_list | awk -F'\t' -v p="$id" '$1 == p')"
   if [[ -z "$line" ]]; then
