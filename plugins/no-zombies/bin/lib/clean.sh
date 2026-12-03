@@ -18,6 +18,8 @@ nz_run() {
     return 2
   fi
   local pid pgid tmp rc
+  NZ_SESSION_TMP=""
+  nz_tmpdir_ensure 2>/dev/null || NZ_SESSION_TMP=""
   if ! nz_run_hold "$@"; then
     if [[ "${NZ_FAIL_OPEN:-}" == "1" ]]; then
       nz_log_wrap_failure "nz run could not record the command; ran it unrecorded: $(nz_ledger_escape "$*")"
@@ -34,10 +36,11 @@ nz_run() {
 
   # Ctrl-C and SIGTERM to nz reach the command's group, which nz left.
   # Scan for the marker first, while the command and what it detached are
-  # certainly alive, then signal the group. The scan after the command returns
-  # still runs and skips what is already recorded.
+  # certainly alive, then signal the group (never nz's own group, never 0/1).
+  # The scan after the command returns still runs and skips what is already
+  # recorded.
   NZ_RUN_CMD="$*"
-  trap 'nz_marker_record "$NZ_RUN_MARKER" "$NZ_RUN_CMD"; kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
+  trap 'nz_marker_record "$NZ_RUN_MARKER" "$NZ_RUN_CMD"; nz_clean_safe_pgid "$pgid" && kill -TERM -- "-$pgid" 2>/dev/null' INT TERM
   while :; do
     wait "$pid"
     rc=$?
@@ -70,6 +73,9 @@ nz_run_hold() {
     exec 3< "$fifo"
     read -r _ <&3
     exec 3<&-
+    if [[ -n "${NZ_SESSION_TMP:-}" ]]; then
+      export TMPDIR="$NZ_SESSION_TMP"
+    fi
     export "$NZ_MARKER_VAR=$marker"
     exec "$@"
   ) &
@@ -171,6 +177,8 @@ nz_clean() {
     done
   fi
 
+  keep="$(nz_tmpdir_clean_lines "$keep")"
+  [[ -z "$keep" ]] || keep+=$'\n'
   printf '%s' "$keep" | nz_ledger_replace
 }
 

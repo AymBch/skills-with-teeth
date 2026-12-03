@@ -14,16 +14,26 @@ setup() {
   source "$BATS_TEST_DIRNAME/../bin/lib/common.sh"
   # shellcheck source=plugins/no-zombies/bin/lib/ledger.sh
   source "$BATS_TEST_DIRNAME/../bin/lib/ledger.sh"
+  # Canary in the suite's own process group: a signal sent to group 0 or to
+  # the suite's group would kill it.
+  sleep 600 >/dev/null 2>&1 3>&- &
+  CANARY=$!
+  echo "$CANARY" > "$WORK/canary.canary"
 }
 
 # Kill only what this test created: PIDs recorded in $WORK pid files and
 # the tracked fixtures from helpers.bash. Never anything else.
 teardown() {
   local f pid
+  # The canary must have survived the whole test.
+  local canary_alive=0
+  kill -0 "$CANARY" 2>/dev/null && canary_alive=1
+  safe_pid "$CANARY" && kill "$CANARY" 2>/dev/null
+  [ "$canary_alive" -eq 1 ]
   for f in "$WORK"/*.pid "$WORK"/server.info; do
     [ -f "$f" ] || continue
     pid="$(cut -d' ' -f1 "$f")"
-    case "$pid" in ''|*[!0-9]*) continue ;; esac
+    safe_pid "$pid" || continue
     kill -KILL "$pid" 2>/dev/null || true
   done
   kill_tracked
@@ -49,11 +59,11 @@ ledger_file() {
 # Wait (max 5 s) until the session Ledger has a line.
 wait_for_ledger() {
   local i=0
-  while [ ! -s "$(ledger_file)" ] && [ "$i" -lt 50 ]; do
+  while [ -z "$(ledger_process_pid "$(ledger_file)" 2>/dev/null)" ] && [ "$i" -lt 50 ]; do
     sleep 0.1
     i=$((i + 1))
   done
-  [ -s "$(ledger_file)" ]
+  [ -n "$(ledger_process_pid "$(ledger_file)")" ]
 }
 
 @test "run passes through exit code and output" {
@@ -66,7 +76,7 @@ wait_for_ledger() {
   run "$NZ" run -- bash -c 'sleep 0.3'
   [ "$status" -eq 0 ]
   local line
-  line="$(nz_ledger_read)"
+  line="$(nz_ledger_read | awk -F'\t' '$1 == "process"')"
   [ "$(printf '%s\n' "$line" | wc -l | tr -d ' ')" = "1" ]
   local kind pid start pgid cmd time state
   IFS=$'\t' read -r kind pid start pgid cmd time state <<< "$line"
@@ -83,7 +93,7 @@ wait_for_ledger() {
   run "$NZ" run -- bash -c $'true\t\n# tab and newline'
   [ "$status" -eq 0 ]
   local line cmd
-  line="$(nz_ledger_read)"
+  line="$(nz_ledger_read | awk -F'\t' '$1 == "process"')"
   [ "$(printf '%s\n' "$line" | wc -l | tr -d ' ')" = "1" ]
   IFS=$'\t' read -r _ _ _ _ cmd _ <<< "$line"
   [[ "$(nz_ledger_unescape "$cmd")" == *$'true\t\n# tab and newline'* ]]
@@ -99,7 +109,7 @@ wait_for_ledger() {
   "$NZ" run -- sleep 600 >/dev/null 2>&1 3>&- &
   wait_for_ledger
   local pid
-  pid="$(cut -f2 "$(ledger_file)")"
+  pid="$(ledger_process_pid "$(ledger_file)")"
   echo "$pid" > "$WORK/run.pid"
   [ "$(ps -o pgid= -p "$pid" | tr -d ' ')" = "$pid" ]
   [ "$(ps -o pgid= -p "$pid" | tr -d ' ')" != "$(ps -o pgid= -p $$ | tr -d ' ')" ]
@@ -137,7 +147,7 @@ wait_for_ledger() {
   "$NZ" run -- bash -c 'trap "" TERM; while :; do sleep 1; done' >/dev/null 2>&1 3>&- &
   wait_for_ledger
   local pid
-  pid="$(cut -f2 "$(ledger_file)")"
+  pid="$(ledger_process_pid "$(ledger_file)")"
   echo "$pid" > "$WORK/stubborn.pid"
   alive "$pid"
 
@@ -191,4 +201,24 @@ wait_for_ledger() {
   run "$NZ" clean
   [ "$status" -eq 0 ]
   alive "$decoy"
+}
+
+@test "a tmpdir line first in the Ledger carries no pid and signals nothing; the canary lives" {
+  "$NZ" run -- true
+  local first
+  first="$(head -n 1 "$(ledger_file)")"
+  [ "$(printf '%s' "$first" | cut -f1)" = "tmpdir" ]
+  [ "$(printf '%s' "$first" | cut -f2)" = "-" ]
+  [ "$(printf '%s' "$first" | cut -f4)" = "-" ]
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  alive "$CANARY"
+}
+
+@test "clean never signals a legacy tmpdir line with pid and group 0" {
+  nz_ledger_append tmpdir 0 - 0 "$WORK/gone" "$(date +%s)" Owned
+  nz_ledger_append process 0 1 0 "bogus" "$(date +%s)" Owned
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  alive "$CANARY"
 }

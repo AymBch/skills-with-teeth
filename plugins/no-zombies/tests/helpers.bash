@@ -28,12 +28,23 @@ start_decoy() {
   start_fixture sleep 600
 }
 
+# Succeed only for a PID that is a plain number above 1: never 0, 1 or empty.
+safe_pid() {
+  [[ "${1:-}" =~ ^[0-9]+$ ]] && (( $1 > 1 ))
+}
+
+# Print the PID of the last `process` line of a Ledger file (by kind, never by
+# position).
+ledger_process_pid() {
+  awk -F'\t' '$1 == "process" { p = $2 } END { if (p != "") print p }' "$1"
+}
+
 # Kill every recorded PID that is still alive, then clear the record.
 kill_tracked() {
   if [[ -f "$NZ_TEST_PID_FILE" ]]; then
     local pid
     while IFS= read -r pid; do
-      if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      if safe_pid "$pid" && kill -0 "$pid" 2>/dev/null; then
         kill "$pid" 2>/dev/null || true
       fi
     done < "$NZ_TEST_PID_FILE"
