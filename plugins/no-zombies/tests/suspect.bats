@@ -25,6 +25,7 @@ setup() {
   cat > "$SPAWN" <<'PY'
 import http.server
 import os
+import signal
 import sys
 
 mode, out = sys.argv[1], sys.argv[2]
@@ -47,6 +48,9 @@ else:
 with open(out + ".tmp", "w") as f:
     f.write("%d %d\n" % (os.getpid(), port))
 os.rename(out + ".tmp", out)
+# A bounded lifetime: the fixture dies by itself even where teardown can't run
+# `ps` (some sandboxes). The alarm survives the exec into sleep.
+signal.alarm(120)
 if mode == "serve":
     server.serve_forever()
 os.execvp("sleep", ["sleep", "4711"])
@@ -77,6 +81,15 @@ SHIM
 # a `sleep 4711`, or the helper script's server.
 teardown() {
   local pid
+  # Our own unreaped children: their PIDs can't be reused yet, so kill and reap
+  # them without asking `ps` (blocked in some sandboxes, where the check below
+  # would otherwise leak them).
+  if [ -f "$WORK/children" ]; then
+    while read -r pid; do
+      safe_pid "$pid" || continue
+      kill -KILL "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+    done < "$WORK/children"
+  fi
   if [ -f "$WORK/spawned" ]; then
     while read -r pid; do
       case "$pid" in '' | *[!0-9]*) continue ;; esac
@@ -154,6 +167,7 @@ child_decoy() {
   sleep 4712 >/dev/null 2>&1 3>&- &
   DECOY=$!
   printf '%s\n' "$DECOY" >> "$WORK/spawned"
+  printf '%s\n' "$DECOY" >> "$WORK/children"
 }
 
 # Start a parentless no-TTY process of the given kind (sleep or serve) outside
