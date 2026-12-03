@@ -54,6 +54,10 @@ nz_run_hold() {
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/nz-run.XXXXXX")" || return 1
   fifo="$tmp/go"
   mkfifo "$fifo" || { rm -rf "$tmp"; return 1; }
+  # A shim puts the session label on containers the command starts. No
+  # docker, no shim: the command runs as it is.
+  local shim
+  shim="$(nz_docker_make_shim "$tmp")" || shim=""
 
   # Job control makes the background job its own process group leader.
   set -m
@@ -61,6 +65,10 @@ nz_run_hold() {
     exec 3< "$fifo"
     read -r _ <&3
     exec 3<&-
+    if [[ -n "$shim" ]]; then
+      PATH="$shim:$PATH"
+      export PATH
+    fi
     exec "$@"
   ) &
   pid=$!
@@ -117,10 +125,15 @@ nz_clean() {
   lines="$(nz_ledger_read)" || return 1
 
   local groups="" keep="" line
-  local kind pid start pgid state verdict
+  local kind pid start pgid state verdict cids="" ckeep=""
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
     IFS=$'\t' read -r kind pid start pgid _ _ state <<< "$line"
+    if [[ "$kind" == "container" && "$state" == "Owned" ]]; then
+      cids+="$pid "
+      ckeep+="$line"$'\n'
+      continue
+    fi
     if [[ "$kind" != "process" || "$state" != "Owned" ]]; then
       keep+="$line"$'\n'
       continue
@@ -158,6 +171,13 @@ nz_clean() {
         kill -KILL -- "-$g" 2>/dev/null
       fi
     done
+  fi
+
+  # Containers last. Without a working docker the recorded containers stay in
+  # the Ledger for a later sweep.
+  # shellcheck disable=SC2086  # reason: cids is a list of hex ids
+  if ! nz_docker_clean $cids; then
+    keep+="$ckeep"
   fi
 
   printf '%s' "$keep" | nz_ledger_replace
