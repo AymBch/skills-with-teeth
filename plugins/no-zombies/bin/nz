@@ -15,6 +15,8 @@ source "$NZ_BIN_DIR/lib/proc.sh"
 source "$NZ_BIN_DIR/lib/tmpdir.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/marker.sh
 source "$NZ_BIN_DIR/lib/marker.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/docker.sh
+source "$NZ_BIN_DIR/lib/docker.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/clean.sh
 source "$NZ_BIN_DIR/lib/clean.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/report.sh
@@ -54,6 +56,11 @@ case "${1:-}" in
   report)
     shift
     nz_report "$@"
+    exit $?
+    ;;
+  docker-shim)
+    shift
+    nz_docker_shim "$@"
     exit $?
     ;;
   sweep)
