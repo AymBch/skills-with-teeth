@@ -89,3 +89,12 @@ record() {
   [ "$status" -eq 1 ]
   [[ "$stderr" == *"others can write"* ]] || false
 }
+
+@test "both ends of a range use the high end's unit, and weeks last up to 13" {
+  run "$EST" plan < <(printf 'Permit\tWait\t6-10 weeks\tcity site\nFrame\tHuman\t3-5w\tquote\nShip\tWait\t1d-2w\nBuild\tHuman\t3-6 months\n')
+  [ "$status" -eq 0 ]
+  grep -F 'Wait   6 w to 10 w' <<< "$output" | grep -Fq 'Permit'
+  grep -F 'Human  3 w to 5 w' <<< "$output" | grep -Fq 'Frame'
+  grep -F 'Wait   1 d to 2 w' <<< "$output" | grep -Fq 'Ship'
+  grep -F 'Human  3 mo to 6 mo' <<< "$output" | grep -Fq 'Build'
+}

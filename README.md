@@ -66,9 +66,65 @@ This table reflects our reading of each project's README when we wrote it; those
 - Remote, ssh and Kubernetes resources.
 - Stopping runaway agent threads by token or time budget.
 
+## honest-estimates
+
+Built for coding agents, works for any project an agent helps plan.
+
+Ask an agent how long an app will take and it answers like a human team: "2–3 weeks". Its sense of time comes from people, but it often does the work in hours. For work it can't do, such as building a house, the opposite holds, and weeks are the honest answer. A prompt that says "remember you are fast" gets both cases wrong and is never checked.
+
+honest-estimates turns an estimate into a breakdown of tasks, each tagged:
+
+- **Agent**: the agent does it. Sized S, M or L, and measured by hooks, so the agent never grades itself.
+- **Human**: a person does it: building, reviewing, deciding, approving.
+- **Wait**: calendar time nobody works on: a permit, a delivery, an app store review.
+
+Every task is a range with a named source, and the totals show **Agent time**, **Human time** and **Wait time** apart. The ranges come from your **Track record**, the list of past estimates next to the real time each task took. Until a size has 5 measured tasks, a shipped default is used and marked `default, not measured`.
+
+An app:
+
+```
+[est plan] project: notes-app
+Agent  45 min to 2 h      Sync engine  (default, not measured)
+Agent  10 min to 40 min   Settings screen  (record, 12 tasks)
+Human  30 min to 1 h      Review the build  (guess)
+Wait   1 d to 3 d         App store review  (store review times)
+Total  Agent 55 min to 2 h 40 m, Human 30 min to 1 h, Wait 1 d to 3 d
+```
+
+A house, where the agent drafts and compares while people build:
+
+```
+[est plan] project: house
+Agent  15 min to 45 min   Draft the permit application  (default, not measured)
+Wait   6 w to 10 w        Building permit  (city site)
+Human  3 w to 5 w         Foundation and frame  (contractor quote)
+Total  Agent 15 min to 45 min, Human 3 w to 5 w, Wait 6 w to 10 w
+```
+
+- The Stop hook blocks a reply that estimates in days, weeks or months with no breakdown, or puts those units on an Agent task. It blocks once, and if `est` itself fails the reply goes through and the failure is reported.
+- `est start` and `est done` wrap an Agent task. Time spent waiting for you is not counted, and parallel sessions count once.
+- `est log <task> <duration>` records the real time of a Human or Wait task.
+- When a task closes, a line at the end of the turn shows the estimate next to the real time, `in range` or `miss`. `est report` shows the Track record and its hit rate.
+
+### Install
+
+```
+/plugin marketplace add AymBch/skills-with-teeth
+/plugin install honest-estimates@skills-with-teeth
+```
+
+No other installs: bash (macOS 3.2 is enough) and standard tools. The Track record is one file per user at `~/.local/state/honest-estimates/record.tsv` (or under `$XDG_STATE_HOME`), shared across your projects. Run `plugins/honest-estimates/bin/est doctor` to check the install.
+
+### Out of scope
+
+- Scheduling: dependencies, critical path, Wait time overlapping work.
+- Measuring Human time automatically.
+- Sharing a Track record with a team, and money estimates.
+- Native Windows, and Codex or OpenCode adapters (later, on top of `est`).
+
 ## Contributing
 
-Specs are in [`docs/spec/`](docs/spec/no-zombies.md), decisions in [`docs/adr/`](docs/adr/), and words in [`GLOSSARY.md`](GLOSSARY.md). Tests are bats-core and run in CI on macOS and Linux.
+Specs are in [`docs/spec/`](docs/spec/), decisions in [`docs/adr/`](docs/adr/), and words in [`GLOSSARY.md`](GLOSSARY.md). Tests are bats-core and run in CI on macOS and Linux.
 
 ## License
 

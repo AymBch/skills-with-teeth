@@ -8,14 +8,22 @@
 # shellcheck disable=SC2034  # reason: read by the awk calls in the other lib files
 EST_AWK_FMT='
 function est_num(x) { return int(x * 10 + 0.5) / 10 }
+function est_unit(m) {
+  if (m < 10080) return 1440
+  if (m < 131040) return 10080
+  return 43200
+}
+function est_in(m, u) { return est_num(m / u) (u == 1440 ? " d" : (u == 10080 ? " w" : " mo")) }
 function fmt(m,  h, r) {
   if (m < 60) return m " min"
   if (m < 1440) { h = int(m / 60); r = m - h * 60; return r ? h " h " r " m" : h " h" }
-  if (m < 10080) return est_num(m / 1440) " d"
-  if (m < 43200) return est_num(m / 10080) " w"
-  return est_num(m / 43200) " mo"
+  return est_in(m, est_unit(m))
 }
-function range(lo, hi) { return lo == hi ? fmt(lo) : fmt(lo) " to " fmt(hi) }
+function range(lo, hi,  u) {
+  if (lo == hi) return fmt(lo)
+  if (hi >= 1440) { u = est_unit(hi); if (lo >= u) return est_in(lo, u) " to " est_in(hi, u) }
+  return fmt(lo) " to " fmt(hi)
+}
 '
 
 # Print one duration ("45min", "2 h", "1.5d", "3 weeks", "2mo") in minutes.
