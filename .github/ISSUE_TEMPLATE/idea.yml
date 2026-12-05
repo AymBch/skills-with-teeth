@@ -1,0 +1,27 @@
+name: Idea
+description: A change to a skill, or a new skill, from a failure you have seen.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Read [SCOPE.md](https://github.com/AymBch/skills-with-teeth/blob/main/SCOPE.md) and [.out-of-scope/](https://github.com/AymBch/skills-with-teeth/tree/main/.out-of-scope) first. One idea per issue.
+  - type: textarea
+    id: failure
+    attributes:
+      label: The failure you saw
+      description: What the agent did in a real session, and what it cost you.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: The rule that would have stopped it
+      description: Something a hook or the CLI could check or enforce.
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin, or "new skill"
+    validations:
+      required: true
