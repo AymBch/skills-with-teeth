@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+# honest-estimates `est` CLI dispatcher. All logic lives in bin/lib/.
+
+set -u
+
+EST_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=plugins/honest-estimates/bin/lib/common.sh
+source "$EST_BIN_DIR/lib/common.sh"
+
+case "${1:-}" in
+  doctor)
+    est_doctor
+    ;;
+  *)
+    est_usage
+    ;;
+esac

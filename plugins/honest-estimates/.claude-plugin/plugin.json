@@ -1,0 +1,9 @@
+{
+  "name": "honest-estimates",
+  "version": "0.1.0",
+  "description": "Estimate Agent, Human and Wait time from a measured Track record",
+  "author": {
+    "name": "skills-with-teeth"
+  },
+  "license": "MIT"
+}

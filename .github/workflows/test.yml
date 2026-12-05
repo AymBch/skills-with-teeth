@@ -32,12 +32,12 @@ jobs:
           sudo "$RUNNER_TEMP/bats-core/install.sh" /usr/local
 
       - name: shellcheck
-        run: shellcheck -x -P plugins/no-zombies/bin plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/*.sh plugins/no-zombies/tests/helpers.bash plugins/no-zombies/tests/fixtures/leak.sh
+        run: shellcheck -x -P plugins/no-zombies/bin plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/*.sh plugins/no-zombies/tests/helpers.bash plugins/no-zombies/tests/fixtures/leak.sh -P plugins/honest-estimates/bin plugins/honest-estimates/bin/est plugins/honest-estimates/bin/lib/*.sh plugins/honest-estimates/tests/helpers.bash
 
       - name: bats (Linux)
         if: runner.os == 'Linux'
-        run: bats plugins/no-zombies/tests
+        run: bats plugins/no-zombies/tests plugins/honest-estimates/tests
 
       - name: bats (macOS, bash 3.2)
         if: runner.os == 'macOS'
-        run: /bin/bash "$(command -v bats)" plugins/no-zombies/tests
+        run: /bin/bash "$(command -v bats)" plugins/no-zombies/tests plugins/honest-estimates/tests
