@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# honest-estimates `est` CLI dispatcher. All logic lives in bin/lib/.
+
+set -u
+
+EST_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=plugins/honest-estimates/bin/lib/common.sh
+source "$EST_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/duration.sh
+source "$EST_BIN_DIR/lib/duration.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/record.sh
+source "$EST_BIN_DIR/lib/record.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/plan.sh
+source "$EST_BIN_DIR/lib/plan.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/timing.sh
+source "$EST_BIN_DIR/lib/timing.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/report.sh
+source "$EST_BIN_DIR/lib/report.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/check.sh
+source "$EST_BIN_DIR/lib/check.sh"
+
+case "${1:-}" in
+  doctor)
+    est_doctor
+    ;;
+  plan)
+    [ "$#" -eq 1 ] || est_usage
+    est_plan
+    ;;
+  start|done)
+    [ "$#" -eq 2 ] && [ -n "$2" ] || est_usage
+    "est_$1" "$2"
+    ;;
+  log)
+    shift
+    est_log "$@"
+    ;;
+  tick)
+    shift
+    est_tick "$@"
+    ;;
+  check)
+    [ "$#" -eq 1 ] || est_usage
+    est_check
+    ;;
+  report)
+    shift
+    est_report "$@"
+    ;;
+  fail)
+    shift
+    est_fail "$@"
+    ;;
+  *)
+    est_usage
+    ;;
+esac
