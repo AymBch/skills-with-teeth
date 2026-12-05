@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Copy each plugin's version from plugins/<name>/package.json (written by
+# Changesets) into plugins/<name>/.claude-plugin/plugin.json.
+#
+# Usage: sync-plugin-versions [--check] [repo-root]
+#   --check  write nothing; exit 1 and name each plugin that is out of sync.
+set -euo pipefail
+
+check=0
+if [[ "${1:-}" == "--check" ]]; then
+  check=1
+  shift
+fi
+root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+
+# Print the value of the first "version" key in a JSON file.
+read_version() {
+  sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -n 1
+}
+
+failed=0
+for pkg in "$root"/plugins/*/; do
+  name="$(basename "$pkg")"
+  manifest="$pkg.claude-plugin/plugin.json"
+  [[ -f "$manifest" ]] || continue
+  if [[ ! -f "${pkg}package.json" ]]; then
+    echo "$name: no package.json; add one with \"private\": true and the plugin's version" >&2
+    failed=1
+    continue
+  fi
+  want="$(read_version "${pkg}package.json")"
+  have="$(read_version "$manifest")"
+  [[ "$want" == "$have" ]] && continue
+  if [[ "$check" -eq 1 ]]; then
+    echo "$name: plugin.json has $have, package.json has $want; run scripts/sync-plugin-versions" >&2
+    failed=1
+    continue
+  fi
+  # Swap the quoted value on the first "version" line; keep the rest of it.
+  tmp="$(mktemp "${manifest}.XXXXXX")"
+  awk -v want="$want" '
+    !done && /^[[:space:]]*"version"[[:space:]]*:/ {
+      i = index($0, ":")
+      rest = substr($0, i + 1)
+      if (match(rest, /"[^"]*"/)) {
+        $0 = substr($0, 1, i) substr(rest, 1, RSTART - 1) "\"" want "\"" substr(rest, RSTART + RLENGTH)
+      }
+      done = 1
+    }
+    { print }
+  ' "$manifest" > "$tmp"
+  mv "$tmp" "$manifest"
+  echo "$name $have -> $want"
+done
+exit "$failed"

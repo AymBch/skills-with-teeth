@@ -1,0 +1,5 @@
+# 0015: Version plugins with Changesets; Node at dev and CI time only
+
+2026-12-05. Status: accepted.
+
+Installed plugins update only when the `version` in their `plugin.json` changes, so every release needs a bump and a changelog line that agree. We decided to version each plugin with Changesets: a PR adds a change note naming the plugin and the bump, and a workflow on `main` opens one version PR that bumps each plugin and writes its `CHANGELOG.md`. Each plugin is a private npm package so plugins version independently, and `scripts/sync-plugin-versions` copies the package version into `plugin.json`. `marketplace.json` carries no versions, so it cannot drift. This brings Node into the repo, but only for the maintainer and CI: ADR 0004 still holds for everything a user runs (hooks, CLIs), and nothing under `plugins/` may need Node at runtime. We rejected a home-grown bash release script because Changesets already does the notes, the version PR and the tags, and rejected hand-written versions because they drift.

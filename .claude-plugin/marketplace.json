@@ -4,19 +4,16 @@
     "name": "skills-with-teeth"
   },
   "description": "Skills for AI coding agents about reliability and security",
-  "version": "0.1.0",
   "plugins": [
     {
       "name": "no-zombies",
       "source": "./plugins/no-zombies",
-      "description": "Record every resource an agent starts and remove its Zombies at session end",
-      "version": "0.1.0"
+      "description": "Record every resource an agent starts and remove its Zombies at session end"
     },
     {
       "name": "honest-estimates",
       "source": "./plugins/honest-estimates",
-      "description": "Estimate Agent, Human and Wait time from a measured Track record",
-      "version": "0.1.0"
+      "description": "Estimate Agent, Human and Wait time from a measured Track record"
     }
   ]
 }

@@ -24,3 +24,6 @@ Thumbs.db
 .idea/
 .vscode/
 .claude/agent-memory/
+
+# Node dev tooling (Changesets)
+node_modules/

@@ -4,7 +4,7 @@ Skills for AI coding agents about reliability and security. Hooks and scripts en
 
 ## Layout
 - `plugins/<skill>/`: one Claude Code plugin per skill: `skills/` (SKILL.md), `hooks/` (thin host adapters), `bin/` (the skill's CLI, where all logic lives), `tests/`.
-- `.claude-plugin/marketplace.json`: lists every plugin.
+- `.claude-plugin/marketplace.json`: lists every plugin, with no versions.
 - `docs/spec/<skill>.md`: what a skill must do. Read it before you change a skill.
 - `docs/adr/NNNN-*.md`: hard-to-reverse decisions. Don't undo one silently; write a new ADR that supersedes it.
 - `docs/agents/issue-tracker.md`: how specs and tickets live in GitHub issues; read it before you publish, pick up or close one.
@@ -15,6 +15,10 @@ Skills for AI coding agents about reliability and security. Hooks and scripts en
 - Handle BSD and GNU differences (`ps`, `sed -i`, `date`, `stat`) inside the CLI, never in callers.
 - Logic goes in the skill's CLI; hooks only translate host JSON to CLI calls and back (ADR 0008).
 - `shellcheck` must pass on every script.
+
+## Versions
+- A PR that changes `plugins/<skill>/` adds a change note: `.changeset/<slug>.md` with frontmatter `"<skill>": patch|minor|major` and one or two lines for users. `npx changeset add --empty` when no user sees the change. CI fails without one.
+- Never edit a version by hand: merging the "chore: version plugins" PR bumps `plugins/<skill>/package.json`, `plugin.json` (via `scripts/sync-plugin-versions`) and `CHANGELOG.md` (ADR 0015).
 
 ## Tests
 - bats-core, run in CI on macOS and Linux. Test through the CLI and the hook's JSON in/out, not internals.
