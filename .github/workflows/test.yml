@@ -32,12 +32,31 @@ jobs:
           sudo "$RUNNER_TEMP/bats-core/install.sh" /usr/local
 
       - name: shellcheck
-        run: shellcheck -x -P plugins/no-zombies/bin plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/*.sh plugins/no-zombies/tests/helpers.bash plugins/no-zombies/tests/fixtures/leak.sh -P plugins/honest-estimates/bin plugins/honest-estimates/bin/est plugins/honest-estimates/bin/lib/*.sh plugins/honest-estimates/hooks/*.sh plugins/honest-estimates/tests/helpers.bash
+        run: shellcheck -x -P plugins/no-zombies/bin plugins/no-zombies/bin/nz plugins/no-zombies/bin/lib/*.sh plugins/no-zombies/tests/helpers.bash plugins/no-zombies/tests/fixtures/leak.sh -P plugins/honest-estimates/bin plugins/honest-estimates/bin/est plugins/honest-estimates/bin/lib/*.sh plugins/honest-estimates/hooks/*.sh plugins/honest-estimates/tests/helpers.bash scripts/sync-plugin-versions
 
       - name: bats (Linux)
         if: runner.os == 'Linux'
-        run: bats plugins/no-zombies/tests plugins/honest-estimates/tests
+        run: bats plugins/no-zombies/tests plugins/honest-estimates/tests scripts/tests
 
       - name: bats (macOS, bash 3.2)
         if: runner.os == 'macOS'
-        run: /bin/bash "$(command -v bats)" plugins/no-zombies/tests plugins/honest-estimates/tests
+        run: /bin/bash "$(command -v bats)" plugins/no-zombies/tests plugins/honest-estimates/tests scripts/tests
+
+  # A PR that changes a plugin must add a change note (.changeset/*.md), so
+  # every release has a changelog line. The version PR itself is exempt.
+  change-note:
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - name: Change note present
+        run: npx changeset status --since=origin/${{ github.base_ref }}
