@@ -4,7 +4,7 @@ Skills for AI coding agents about reliability and security. Hooks and scripts en
 
 ## Layout
 - `plugins/<skill>/`: one Claude Code plugin per skill: `skills/` (SKILL.md), `hooks/` (thin host adapters), `bin/` (the skill's CLI, where all logic lives), `tests/`.
-- `.claude-plugin/marketplace.json`: lists every plugin, with no versions.
+- `.claude-plugin/marketplace.json`: lists every plugin, with no versions. After touching it or a `plugin.json`, run `scripts/validate-manifests` (CI runs it too).
 - `docs/spec/<skill>.md`: what a skill must do. Read it before you change a skill.
 - `docs/adr/NNNN-*.md`: hard-to-reverse decisions. Don't undo one silently; write a new ADR that supersedes it.
 - `docs/agents/issue-tracker.md`: how specs and tickets live in GitHub issues; read it before you publish, pick up or close one.

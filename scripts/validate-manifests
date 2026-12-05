@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Validate the marketplace and every plugin it lists with Claude Code's own
+# validator. The marketplace check alone accepts a "source" folder that does
+# not exist, so each listed plugin is validated by its path as well.
+#
+# Usage: validate-manifests [repo-root]   (needs the `claude` CLI)
+set -euo pipefail
+
+root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$root"
+
+claude plugin validate . --strict
+sources="$(sed -n 's/^[[:space:]]*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/marketplace.json)"
+for src in $sources; do
+  if [[ ! -d "$src" ]]; then
+    echo "marketplace.json lists $src, which does not exist" >&2
+    exit 1
+  fi
+  claude plugin validate "$src" --strict
+done
