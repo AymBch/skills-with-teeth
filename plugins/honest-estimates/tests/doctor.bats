@@ -38,19 +38,19 @@ teardown() {
 @test "est with no args prints usage to stderr and exits 2" {
   run --separate-stderr "$EST"
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"usage"* ]]
+  [[ "$stderr" == *"usage"* ]] || false
 }
 
 @test "est with an unknown flag prints usage to stderr and exits 2" {
   run --separate-stderr "$EST" --bogus
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"usage"* ]]
+  [[ "$stderr" == *"usage"* ]] || false
 }
 
 @test "est with an unknown subcommand prints usage to stderr and exits 2" {
   run --separate-stderr "$EST" bogus
   [ "$status" -eq 2 ]
-  [[ "$stderr" == *"usage"* ]]
+  [[ "$stderr" == *"usage"* ]] || false
 }
 
 @test "EST_NOW overrides the clock in est doctor" {
@@ -64,7 +64,7 @@ teardown() {
   local dir="$XDG_STATE_HOME"
   [ -n "$dir" ]
   [ -d "$dir" ]
-  [[ "$dir" == "${TMPDIR:-/tmp}/"* ]]
+  [[ "$dir" == "${TMPDIR:-/tmp}/"* ]] || false
   teardown_state_dir
   [ ! -e "$dir" ]
 }

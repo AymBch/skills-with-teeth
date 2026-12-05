@@ -17,6 +17,8 @@ source "$EST_BIN_DIR/lib/plan.sh"
 source "$EST_BIN_DIR/lib/timing.sh"
 # shellcheck source=plugins/honest-estimates/bin/lib/report.sh
 source "$EST_BIN_DIR/lib/report.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/check.sh
+source "$EST_BIN_DIR/lib/check.sh"
 
 case "${1:-}" in
   doctor)
@@ -33,6 +35,10 @@ case "${1:-}" in
   tick)
     shift
     est_tick "$@"
+    ;;
+  check)
+    [ "$#" -eq 1 ] || est_usage
+    est_check
     ;;
   report)
     shift

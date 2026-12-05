@@ -43,18 +43,18 @@ record() {
 @test "an Agent task with no size is refused and nothing is written" {
   run --separate-stderr "$EST" plan < <(printf 'Login screen\tAgent\tS\nSync engine\tAgent\n')
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"line 2"* ]]
+  [[ "$stderr" == *"line 2"* ]] || false
   [ ! -s "$XDG_STATE_HOME/honest-estimates/record.tsv" ] || [ -z "$(record)" ]
 }
 
 @test "an unknown tag or a bad range is refused with the line number" {
   run --separate-stderr "$EST" plan < <(printf 'A\tRobot\tS\n')
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"line 1"* ]]
+  [[ "$stderr" == *"line 1"* ]] || false
 
   run --separate-stderr "$EST" plan < <(printf 'A\tAgent\tS\nB\tHuman\t4h-2h\n')
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"line 2"* ]]
+  [[ "$stderr" == *"line 2"* ]] || false
 
   run --separate-stderr "$EST" plan < <(printf 'A\tWait\tsoon\n')
   [ "$status" -eq 1 ]
@@ -69,7 +69,7 @@ record() {
   run "$EST" plan < <(printf 'Login screen\tAgent\tS\nApp store review\tWait\t1d-3d\tstore guidelines\n')
   [ "$status" -eq 0 ]
   local dir="$XDG_STATE_HOME/honest-estimates"
-  [[ "$(ls -ld "$dir")" == drwx------* ]]
+  [[ "$(ls -ld "$dir")" == drwx------* ]] || false
   [ "$(record | wc -l | tr -d ' ')" -eq 2 ]
   record | grep -q "^1000000000	demo	Login screen	Agent	S	15	45	-	default, not measured	0	open$"
   record | grep -q "^1000000000	demo	App store review	Wait	-	1440	4320	-	store guidelines	0	open$"
@@ -87,5 +87,5 @@ record() {
   chmod 777 "$XDG_STATE_HOME/honest-estimates"
   run --separate-stderr "$EST" plan < <(printf 'A\tAgent\tS\n')
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"others can write"* ]]
+  [[ "$stderr" == *"others can write"* ]] || false
 }

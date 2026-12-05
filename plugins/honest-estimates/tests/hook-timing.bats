@@ -44,7 +44,7 @@ hook() {
   [ -z "$output" ]
 
   run env EST_NOW=9000 "$EST" done "Login screen"
-  [[ "$output" == *"took 20 min"* ]]
+  [[ "$output" == *"took 20 min"* ]] || false
 }
 
 @test "an adapter exits 0 and prints nothing on JSON with no session" {

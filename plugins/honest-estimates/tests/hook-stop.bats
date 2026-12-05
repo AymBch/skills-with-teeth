@@ -35,3 +35,32 @@ stop_hook() {
   [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
+
+@test "the Stop adapter blocks an estimate in weeks once, with a pointer to est plan" {
+  run stop_hook 1600 false 'Sure! This will take \"2-3 weeks\".\nWant me to start?'
+  [ "$status" -eq 0 ]
+  [[ "$output" == '{"decision":"block","reason":"'* ]] || false
+  [[ "$output" == *"est plan"* ]] || false
+
+  run stop_hook 1700 true 'Sure! This will take \"2-3 weeks\".\nWant me to start?'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "the Stop adapter lets a reply with a correct breakdown through" {
+  run stop_hook 1600 false '[est plan] project: demo\nHuman  2 w to 3 w  Foundation  (quote)\nTotal  Human 2 w to 3 w'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "a broken est check lets the reply through and is shown in the next report" {
+  local fake="$BATS_TEST_TMPDIR/plugin"
+  mkdir -p "$fake/hooks" "$fake/bin"
+  cp "$HOOKS/stop.sh" "$fake/hooks/"
+  printf '#!/usr/bin/env bash\n[ "$1" = check ] && exit 3\nexec "%s" "$@"\n' "$EST" > "$fake/bin/est"
+  chmod +x "$fake/bin/est"
+
+  run bash -c "printf '%s' '{\"session_id\":\"s1\",\"stop_hook_active\":false,\"last_assistant_message\":\"This will take 2 weeks.\"}' | '$fake/hooks/stop.sh'"
+  [ "$status" -eq 0 ]
+  [ "$output" = '{"systemMessage":"honest-estimates: failed open: est check exited 3"}' ]
+}

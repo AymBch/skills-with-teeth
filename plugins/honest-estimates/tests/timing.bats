@@ -28,22 +28,22 @@ entry() {
 @test "start marks an open Agent task; unknown and Human tasks are refused" {
   run --separate-stderr at 1000 start "Nope"
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"est plan"* ]]
+  [[ "$stderr" == *"est plan"* ]] || false
 
   run --separate-stderr at 1000 start "Review"
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"est log"* ]]
+  [[ "$stderr" == *"est log"* ]] || false
 
   run at 1000 start "Login screen"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Login screen"* ]]
+  [[ "$output" == *"Login screen"* ]] || false
 }
 
 @test "a second task can't start while one is active in the project" {
   at 1000 start "Login screen" >/dev/null
   run --separate-stderr at 1100 start "Sync engine"
   [ "$status" -eq 1 ]
-  [[ "$stderr" == *"est done Login screen"* ]]
+  [[ "$stderr" == *"est done Login screen"* ]] || false
 }
 
 @test "tick with no active task does nothing and exits 0" {
@@ -70,7 +70,7 @@ entry() {
   at 5900 tick idle --session s1
   run at 9000 done "Login screen"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"took 25 min"* ]]
+  [[ "$output" == *"took 25 min"* ]] || false
   entry "Login screen" | grep -q '	15	45	25	default, not measured	1	done$'
 }
 
