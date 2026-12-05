@@ -1,6 +1,6 @@
 {
   "name": "honest-estimates",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Beta: Estimate Agent, Human and Wait time from a measured Track record",
   "author": {
     "name": "skills-with-teeth"
