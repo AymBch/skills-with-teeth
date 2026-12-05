@@ -7,6 +7,7 @@ Skills for AI coding agents about reliability and security. Hooks and scripts en
 - `.claude-plugin/marketplace.json`: lists every plugin.
 - `docs/spec/<skill>.md`: what a skill must do. Read it before you change a skill.
 - `docs/adr/NNNN-*.md`: hard-to-reverse decisions. Don't undo one silently; write a new ADR that supersedes it.
+- `docs/agents/issue-tracker.md`: how specs and tickets live in GitHub issues; read it before you publish, pick up or close one.
 - `GLOSSARY.md`: the project's words (Zombie, Ledger, Owned, Suspect, …). Use them as defined in code, docs and messages; add a term only once it is settled. Keep it under 60 lines.
 
 ## Code rules
