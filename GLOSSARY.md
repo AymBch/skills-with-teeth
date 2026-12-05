@@ -28,6 +28,24 @@ _Avoid_: Pinned, whitelisted, detached
 The cleanup at session start of Ledgers left by sessions that ended without cleaning up (crash, kill, reboot).
 _Avoid_: Reap, GC
 
+## Estimates
+
+**Agent time**:
+How long an agent works on a task on its own, as wall-clock hours plus the number of sessions; parallel agents count once.
+_Avoid_: Dev time, effort
+
+**Human time**:
+How long a person spends on a task: doing it, reviewing, deciding or approving. It is usually the bottleneck once the agent is fast.
+_Avoid_: Manual time, overhead
+
+**Wait time**:
+Calendar time on a task that nobody works on: a permit, a delivery, an app store review. Every task is tagged Agent, Human or Wait.
+_Avoid_: Idle time, blocked time, lead time
+
+**Track record**:
+The per-user list of past estimates next to the real time each task took. New estimates are built from it; numbers it does not back are shown as defaults or guesses.
+_Avoid_: Ledger (that is no-zombies), history, calibration
+
 ## Proof
 
 **Leak fixture**:
