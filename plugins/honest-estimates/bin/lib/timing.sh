@@ -131,3 +131,33 @@ est_done() {
   LC_ALL=C awk -v t="$task" -v m="$minutes" -v s="$sessions" "$EST_AWK_FMT"' BEGIN {
     printf "done: %s, took %s over %d session%s\n", t, fmt(m), s, (s == 1 ? "" : "s") }'
 }
+
+# est log <task> <duration> [--source <text>]: the real time of a Human or
+# Wait task, which no hook can see.
+est_log() {
+  local task="${1:-}" duration="${2:-}" source=logged project entry tag minutes
+  [ -n "$task" ] && [ -n "$duration" ] || est_usage
+  shift 2
+  if [ "$#" -gt 0 ]; then
+    [ "$1" = --source ] && [ "$#" -eq 2 ] && [ -n "$2" ] || est_usage
+    source="$(printf '%s' "$2" | tr '\t\n' '  ')"
+  fi
+  minutes="$(est_dur_parse "$duration")" || est_die "'$duration' is not a duration (like 90min, 3h or 2 weeks)"
+  est_state_init
+  project="$(est_project)"
+  entry="$(est_record_find_open "$project" "$task")"
+  [ -n "$entry" ] || est_die "no open task '$task' in project $project; run est plan first"
+  tag="$(printf '%s\n' "$entry" | cut -f4)"
+  [ "$tag" != Agent ] || est_die "'$task' is an Agent task; hooks measure it, so close it with est done"
+
+  # shellcheck disable=SC2016  # reason: an awk program, $n are awk fields
+  est_record_rewrite '
+    $2 == p && $3 == t && $11 == "open" { $8 = m; $9 = src; $10 = "-"; $11 = "done" }
+    { print }' -v p="$project" -v t="$task" -v m="$minutes" -v src="$source"
+  est_lock
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t-\n' "$project" "$task" "$tag" \
+    "$(printf '%s\n' "$entry" | cut -f6)" "$(printf '%s\n' "$entry" | cut -f7)" "$minutes" \
+    >> "$(est_pending_path)"
+  est_unlock
+  LC_ALL=C awk -v t="$task" -v m="$minutes" "$EST_AWK_FMT"' BEGIN { printf "logged: %s, took %s\n", t, fmt(m) }'
+}

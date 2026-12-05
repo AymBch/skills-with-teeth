@@ -6,9 +6,35 @@
 # The line `est check` looks for to know a reply carries a breakdown.
 EST_PLAN_MARKER='[est plan]'
 
-# Print "low high source" for an Agent task of size S, M or L.
+# Print "low high source" for an Agent task of size S, M or L. With at least
+# 5 measured Agent tasks of that size in the Track record (any project), the
+# range is the middle 80% of the last 20 (ADR 0011); below that, the shipped
+# default.
 est_agent_range() {
-  case "$1" in
+  local size="$1" file measured=""
+  file="$(est_record_path)"
+  if [ -f "$file" ]; then
+    measured="$(grep -v '^#' "$file" | LC_ALL=C awk -F '\t' -v s="$size" '
+      $4 == "Agent" && $5 == s && $11 == "done" && $8 ~ /^[0-9]+$/ { a[++n] = $8 + 0 }
+      END {
+        if (n < 5) exit
+        m = 0
+        for (i = (n > 20 ? n - 19 : 1); i <= n; i++) b[++m] = a[i]
+        for (i = 2; i <= m; i++) {
+          v = b[i]; j = i - 1
+          while (j >= 1 && b[j] > v) { b[j + 1] = b[j]; j-- }
+          b[j + 1] = v
+        }
+        lo = int(0.1 * (m - 1))
+        hi = 0.9 * (m - 1); if (hi > int(hi)) hi = int(hi) + 1
+        print b[lo + 1], b[hi + 1], "record, " m " tasks"
+      }')"
+  fi
+  if [ -n "$measured" ]; then
+    printf '%s\n' "$measured"
+    return
+  fi
+  case "$size" in
     S) printf '15 45 default, not measured\n' ;;
     M) printf '45 120 default, not measured\n' ;;
     L) printf '120 300 default, not measured\n' ;;

@@ -32,6 +32,10 @@ case "${1:-}" in
     [ "$#" -eq 2 ] && [ -n "$2" ] || est_usage
     "est_$1" "$2"
     ;;
+  log)
+    shift
+    est_log "$@"
+    ;;
   tick)
     shift
     est_tick "$@"
