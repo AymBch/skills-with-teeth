@@ -13,6 +13,8 @@ source "$EST_BIN_DIR/lib/duration.sh"
 source "$EST_BIN_DIR/lib/record.sh"
 # shellcheck source=plugins/honest-estimates/bin/lib/plan.sh
 source "$EST_BIN_DIR/lib/plan.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/timing.sh
+source "$EST_BIN_DIR/lib/timing.sh"
 
 case "${1:-}" in
   doctor)
@@ -21,6 +23,14 @@ case "${1:-}" in
   plan)
     [ "$#" -eq 1 ] || est_usage
     est_plan
+    ;;
+  start|done)
+    [ "$#" -eq 2 ] && [ -n "$2" ] || est_usage
+    "est_$1" "$2"
+    ;;
+  tick)
+    shift
+    est_tick "$@"
     ;;
   *)
     est_usage
