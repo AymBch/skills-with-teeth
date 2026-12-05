@@ -18,6 +18,7 @@ Skills for AI coding agents about reliability and security. Hooks and scripts en
 
 ## Versions
 - A PR that changes `plugins/<skill>/` adds a change note: `.changeset/<slug>.md` with frontmatter `"<skill>": patch|minor|major` and one or two lines for users. `npx changeset add --empty` when no user sees the change. CI fails without one.
+- A plugin below `1.0.0` is Beta: its `plugin.json` and `marketplace.json` descriptions start with `Beta: `, and leaving Beta is a major change note to `1.0.0`. `scripts/check-beta` enforces it in CI.
 - Never edit a version by hand: merging the "chore: version plugins" PR bumps `plugins/<skill>/package.json`, `plugin.json` (via `scripts/sync-plugin-versions`) and `CHANGELOG.md` (ADR 0015).
 
 ## Tests
