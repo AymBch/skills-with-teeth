@@ -1,5 +1,13 @@
 # no-zombies
 
+## 0.2.0
+
+### Minor Changes
+
+- [#35](https://github.com/AymBch/skills-with-teeth/pull/35) [`ddb1a98`](https://github.com/AymBch/skills-with-teeth/commit/ddb1a982a4990900b64b3ba1ba0e312cff662bdd) Thanks [@AymBch](https://github.com/AymBch)! - Works in Codex CLI, once you trust the plugin's hooks in `/hooks`: the worst waiting patterns are blocked there too. Codex can't rewrite a command without skipping your approval prompt, so commands aren't recorded there; what the agent leaves running shows in `nz report` as a Suspect.
+
+- [#34](https://github.com/AymBch/skills-with-teeth/pull/34) [`9f48b7b`](https://github.com/AymBch/skills-with-teeth/commit/9f48b7b4453abf045fc2edbb98c41cab5b849661) Thanks [@AymBch](https://github.com/AymBch)! - Works in Copilot CLI: commands are recorded and the worst waiting patterns are blocked there too, and the agent's leftovers are cleaned at session end. Copilot doesn't show the end-of-turn line, so run `nz report` to see what is still running. `nz doctor` now says which agent's hooks ran last.
+
 ## 0.1.1
 
 ### Patch Changes

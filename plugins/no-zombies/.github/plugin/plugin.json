@@ -1,6 +1,6 @@
 {
   "name": "no-zombies",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Beta: Record every resource an agent starts and remove its Zombies at session end",
   "author": {
     "name": "skills-with-teeth"
