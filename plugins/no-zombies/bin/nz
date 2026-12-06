@@ -32,6 +32,12 @@ source "$NZ_BIN_DIR/lib/worktree.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/sockets.sh
 source "$NZ_BIN_DIR/lib/sockets.sh"
 
+# A hook adapter names its host in NZ_HOST (ADR 0016), so nz doctor can show
+# when each host's hooks last ran.
+case "${NZ_HOST:-}" in
+  claude|codex|copilot) nz_hooks_seen "$NZ_HOST" ;;
+esac
+
 case "${1:-}" in
   doctor)
     nz_doctor
@@ -76,6 +82,12 @@ case "${1:-}" in
   sweep)
     nz_sweep
     exit $?
+    ;;
+  fail)
+    shift
+    [[ -n "${*//[[:space:]]/}" ]] || nz_usage
+    nz_log_wrap_failure "$(printf '%s' "$*" | tr '\t\n' '  ')"
+    exit 0
     ;;
   check)
     shift

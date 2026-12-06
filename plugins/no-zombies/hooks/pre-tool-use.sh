@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# no-zombies PreToolUse adapter for Claude Code (ADR 0007, 0008).
+# no-zombies PreToolUse adapter for Claude Code and Copilot CLI (ADR 0007,
+# 0008), which take the same answers: Copilot CLI also applies a rewrite with
+# no permissionDecision and keeps its approval prompt (docs/hosts/copilot.md).
 #
 # Reads the hook JSON on stdin and, for a Bash tool call, answers with the
 # same command rewritten to run through `nz run`:
@@ -16,6 +18,12 @@
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NZ_BIN="$(cd "$HOOK_DIR/../bin" && pwd)/nz"
+# The host whose hooks file called this adapter (ADR 0016); Claude Code passes
+# none.
+case "${1:-claude}" in
+  codex|copilot) host="$1" ;;
+  *) host=claude ;;
+esac
 
 # Append "<epoch> <tab> <reason>" to the wrap failure log. Never fails the hook.
 log_failure() {
@@ -173,6 +181,8 @@ BEGIN {
 }
 { s = s $0 "\n" }
 END {
+  # exit in BEGIN still runs END: the deny answer is already printed.
+  if (mode == "deny") exit 0
   n = length(s); i = 1
   pval("")
   if (err == "") { ws(); if (i <= n) fail("trailing text after the JSON") }
@@ -201,7 +211,7 @@ main() {
   # Prevention rules first: a denied command is never wrapped. Any other
   # outcome of the check, an error included, fails open to the wrap.
   if raw="$(LC_ALL=C awk -v mode=raw "$AWK_PROGRAM" <<< "$input" 2>/dev/null)" && [[ -n "$raw" ]]; then
-    msg="$("$NZ_BIN" check -- "$raw" 2>/dev/null)"
+    msg="$(NZ_HOST="$host" "$NZ_BIN" check -- "$raw" 2>/dev/null)"
     crc=$?
     if [[ "$crc" -eq 2 ]]; then
       NZ_HOOK_REASON="$msg" LC_ALL=C awk -v mode=deny "$AWK_PROGRAM" </dev/null

@@ -34,7 +34,14 @@ In Claude Code:
 /plugin install no-zombies@skills-with-teeth
 ```
 
-Nothing else to install: bash (the 3.2 that macOS ships is enough) and standard tools. Then ask your agent to "run nz doctor" (from a clone of this repo: `plugins/no-zombies/bin/nz doctor`). It confirms the hooks are active and the Ledger dir is private.
+In Copilot CLI:
+
+```
+copilot plugin marketplace add AymBch/skills-with-teeth
+copilot plugin install no-zombies@skills-with-teeth
+```
+
+Nothing else to install: bash (the 3.2 that macOS ships is enough) and standard tools. Then ask your agent to "run nz doctor" (from a clone of this repo: `plugins/no-zombies/bin/nz doctor`). It says which agent's hooks ran last ("none seen yet" after a message means they are not running) and that the Ledger dir is private.
 
 ## It's working if
 
@@ -75,13 +82,15 @@ This table reflects our reading of each project's README when we wrote it; those
 - On macOS, the session marker can't be read from Apple system binaries such as `sleep` and `bash`. A detached one of those is a Suspect, not Owned, so `nz clean` leaves it alone and asks you ([ADR 0010](../../docs/adr/0010-macos-unreadable-env-means-suspect.md)). On Linux every process of your user is readable.
 - macOS `mktemp` ignores `TMPDIR`, even with `-t`. Only tools that honour `TMPDIR` (an explicit `"$TMPDIR/..."` template, Python `tempfile`, Node `os.tmpdir`) land in the session temp dir.
 - Git worktrees are reported, never deleted.
+- On Copilot CLI, the end-of-turn report line is not shown: Copilot drops it. Run `nz report` to see what is still running. Copilot still asks before each rewritten command, as it would for the original, and asks once per session for access to the plugin's `nz`, which lives outside your project.
+- On Copilot CLI, session-end cleanup runs on after Copilot exits, since Copilot gives the hook about 2 seconds. If Copilot is killed instead of closed, no cleanup runs then, and the next session's Sweep does it.
 
 ## Out of scope
 
 - Native Windows (PRs welcome; WSL counts as Linux).
 - Deleting git worktrees.
 - Cleaning up browser profiles (browser processes are covered as processes).
-- Codex and Copilot (planned, on top of the host-neutral `nz` CLI).
+- Codex (planned, on top of the host-neutral `nz` CLI).
 - Remote, ssh and Kubernetes resources.
 - Stopping runaway agent threads by token or time budget.
 
