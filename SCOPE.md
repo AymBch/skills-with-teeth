@@ -15,7 +15,7 @@ A one-word fix and a rewrite face the same bar. Reactions and +1 comments don't 
 
 - **Bug in a skill**: the bar above.
 - **New skill idea**: welcome as an issue when it names an agent failure you have seen and a rule that would stop it. We build few skills, because each one is permanent maintenance.
-- **Another agent (Codex, Copilot, …)**: planned; see the open issues before filing.
+- **Another agent (Claude Code, Codex and Copilot CLI are supported)**: welcome as an issue when the agent has hooks that can block a shell command and see the end of a turn. Each host means an adapter per skill to maintain, so say which agent and how many people use it.
 - **Native Windows**: out of scope for now; see [`native-windows.md`](.out-of-scope/native-windows.md).
 
 ## Already decided
