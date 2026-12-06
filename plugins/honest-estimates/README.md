@@ -57,7 +57,16 @@ In Claude Code:
 /plugin install honest-estimates@skills-with-teeth
 ```
 
-Nothing else to install: bash (the 3.2 that macOS ships is enough) and standard tools. Then ask your agent to "run est doctor" (from a clone of this repo: `plugins/honest-estimates/bin/est doctor`).
+In Codex CLI:
+
+```
+codex plugin marketplace add AymBch/skills-with-teeth
+codex plugin add honest-estimates@skills-with-teeth
+```
+
+Then start `codex` and trust the plugin's hooks when it asks (or in `/hooks`). Codex runs no plugin hook until you do, and asks again after every update of the plugin.
+
+Nothing else to install: bash (the 3.2 that macOS ships is enough) and standard tools. Then ask your agent to "run est doctor" (from a clone of this repo: `plugins/honest-estimates/bin/est doctor`). It says which agent's hooks ran last; "none seen yet" after a message means they are not running.
 
 The Track record is one file per user at `~/.local/state/honest-estimates/record.tsv` (or under `$XDG_STATE_HOME`), shared across your projects.
 
@@ -74,13 +83,14 @@ The Track record is one file per user at `~/.local/state/honest-estimates/record
 - One Agent task is active per project at a time.
 - Human and Wait times are what you log with `est log`; nothing measures them.
 - Until a size has 5 measured tasks, its range is a shipped default, not your own record. The plan says which one it used.
+- On Codex, a session's end is noted 1 to 2 minutes after you close it. Agent time already stops at the end of each reply, so this matters only for a reply cut off by closing Codex.
 
 ## Out of scope
 
 - Scheduling: dependencies, critical path, Wait time overlapping work.
 - Measuring Human time automatically.
 - Sharing a Track record with a team, and money estimates.
-- Native Windows, and Codex or Copilot (planned, on top of `est`).
+- Native Windows, and Copilot CLI (planned, on top of `est`).
 
 ## Changelog
 

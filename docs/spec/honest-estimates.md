@@ -38,8 +38,8 @@ Install the honest-estimates plugin. From then on an estimate is a breakdown of 
   - `done <task>`: closes it; its measured Agent time goes into the Track record.
   - `log <task> <duration> [--source <text>]`: real time of a Human or Wait task.
   - `check`: reads a reply on stdin and exits non-zero with a message when it breaks the estimate rule (below).
-  - `tick <event>`: called by hooks only, writes a timestamp for the active task.
-  - `report`, `doctor`.
+  - `tick <event> --session <id> [--host <host>]`: called by hooks only, writes a timestamp for the active task and notes which host's hooks ran.
+  - `report`, `doctor` (also says which host's hooks ran last, and what Codex needs to run them).
   This is a public interface and stays stable.
 - **Tags** (ADR 0012): every task is Agent, Human or Wait. There is no global human-mode flag. Totals are given per tag; v1 does no scheduling, so Wait tasks are not overlapped with others.
 - **Task size**: an Agent task is at most about one agent session. `plan` refuses an Agent task with no size.
@@ -51,6 +51,7 @@ Install the honest-estimates plugin. From then on an estimate is a breakdown of 
 - **Block once, fail open** (in line with ADR 0007): the Stop hook blocks a breaking reply once, with a message pointing to `est plan`. If the host says the agent is already continuing from a block, it lets the reply through. Any `est` error lets the reply through and is shown in the next report.
 - **Stop report**: one line only when a task was closed this turn ("estimated 2–4 h, took 3 h 10 m, in range" or "miss: took 6 h"), or when a check failed open. Otherwise silent.
 - **Skill text**: tells the agent to break work into tagged tasks, run `est plan` before giving any estimate, run `est start`/`est done` around a task, and ask the user to `est log` Human and Wait tasks when they finish.
+- **Hosts** (ADR 0016): Claude Code (`hooks/hooks.json`) and Codex CLI (`hooks/codex.json`) run the same adapters; the host name is the adapter's first argument. On Codex everything above holds as on Claude Code (`docs/hosts/codex.md`), with two differences: hooks run only after the user trusts them in `/hooks`, again after every plugin update, and SessionEnd comes 1–2 minutes after the window closes with 3 s to run. The Stop tick already closes every finished reply, so only a reply cut off by closing Codex is affected.
 - **Platforms**: macOS and Linux, WSL counted as Linux. Native Windows is out.
 
 ## Testing decisions
@@ -63,7 +64,7 @@ Install the honest-estimates plugin. From then on an estimate is a breakdown of 
 - Measuring Human time automatically.
 - Sharing a Track record with a team.
 - Money estimates.
-- Native Windows, and Codex or OpenCode adapters (later, on top of `est`).
+- Native Windows, and Copilot CLI or OpenCode adapters (later, on top of `est`).
 
 ## Open questions
 None.
