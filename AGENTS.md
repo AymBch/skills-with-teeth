@@ -3,7 +3,7 @@
 Skills for AI coding agents about reliability and security. Hooks and scripts enforce each skill's rules, not prompt text alone. MIT licensed and public: everything you write here is read by strangers.
 
 ## Layout
-- `plugins/<skill>/`: one Claude Code plugin per skill: `skills/` (SKILL.md), `hooks/` (thin host adapters), `bin/` (the skill's CLI, where all logic lives), `tests/`.
+- `plugins/<skill>/`: one plugin per skill: a manifest per agent host (`.claude-plugin/`, `.codex-plugin/`, `.github/plugin/`; ADR 0016), `skills/` (SKILL.md), `hooks/` (thin host adapters, one hooks file per host), `bin/` (the skill's CLI, where all logic lives), `tests/`.
 - `.claude-plugin/marketplace.json`: lists every plugin, with no versions. After touching it or a `plugin.json`, run `scripts/validate-manifests` (CI runs it too).
 - `docs/spec/<skill>.md`: what a skill must do. Read it before you change a skill.
 - `docs/adr/NNNN-*.md`: hard-to-reverse decisions. Don't undo one silently; write a new ADR that supersedes it.
