@@ -140,7 +140,12 @@ nz_check() {
       nz_rule_allowed "$rule" && continue
       printf 'no-zombies: denied by rule %s: %s\n' "$rule" "$NZ_RULE_REASON"
       printf 'Fix: %s\n' "$NZ_RULE_FIX"
-      printf 'Allow (user only): export NZ_ALLOW=%s or add the line "allow %s" to ~/.config/no-zombies/config\n' "$rule" "$rule"
+      # Codex hooks get its daemon's environment, not the user's shell.
+      if [[ "${NZ_HOST:-}" == codex ]]; then
+        printf 'Allow (user only): add the line "allow %s" to ~/.config/no-zombies/config\n' "$rule"
+      else
+        printf 'Allow (user only): export NZ_ALLOW=%s or add the line "allow %s" to ~/.config/no-zombies/config\n' "$rule" "$rule"
+      fi
       return 2
     fi
   done

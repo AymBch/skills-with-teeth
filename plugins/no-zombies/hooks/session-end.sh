@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# no-zombies SessionEnd adapter for Claude Code and Copilot CLI (ADR 0008):
-# reads the hook JSON on stdin and runs `nz clean` for its session_id. Copilot
-# CLI exits about 2 s after this hook starts and stops it, while `nz clean`
-# may wait 5 s for processes to end, so there it runs detached in its own
+# no-zombies SessionEnd adapter for Claude Code, Copilot CLI and Codex (ADR
+# 0008): reads the hook JSON on stdin and runs `nz clean` for its session_id.
+# Copilot CLI stops this hook about 2 s in and Codex at 3 s, while `nz clean`
+# may wait 5 s for processes to end, so on both it runs detached in its own
 # process group. Thin on purpose: all logic is in nz. Always exits 0 so a
 # failure never blocks the session ending; input that is not JSON is logged
 # with `nz fail`.
@@ -27,7 +27,7 @@ esac
 session="$(printf '%s\n' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._-][A-Za-z0-9._-]*\)".*/\1/p' | head -n 1)"
 
 if [[ -n "$session" && "$session" != "." && "$session" != ".." ]]; then
-  if [[ "$host" == copilot ]]; then
+  if [[ "$host" != claude ]]; then
     (
       trap '' HUP
       set -m

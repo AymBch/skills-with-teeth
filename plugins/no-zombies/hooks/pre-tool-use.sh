@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 
-# no-zombies PreToolUse adapter for Claude Code and Copilot CLI (ADR 0007,
-# 0008), which take the same answers: Copilot CLI also applies a rewrite with
-# no permissionDecision and keeps its approval prompt (docs/hosts/copilot.md).
+# no-zombies PreToolUse adapter for Claude Code, Copilot CLI and Codex (ADR
+# 0007, 0008), which take the same answers: Copilot CLI also applies a rewrite
+# with no permissionDecision and keeps its approval prompt
+# (docs/hosts/copilot.md). Codex applies a rewrite only with
+# permissionDecision "allow", which skips the user's approval prompt
+# (docs/hosts/codex.md), so on Codex the adapter only denies and never
+# rewrites.
 #
 # Reads the hook JSON on stdin and, for a Bash tool call, answers with the
 # same command rewritten to run through `nz run`:
@@ -218,6 +222,7 @@ main() {
       return 0
     fi
   fi
+  [[ "$host" != codex ]] || return 0
   err_file="$(mktemp "${TMPDIR:-/tmp}/nz-hook.XXXXXX" 2>/dev/null)" || err_file=/dev/null
   out="$(LC_ALL=C awk -v nz="$NZ_BIN" "$AWK_PROGRAM" <<< "$input" 2>"$err_file")"
   rc=$?

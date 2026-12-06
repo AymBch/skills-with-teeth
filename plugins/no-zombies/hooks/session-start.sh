@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 
-# no-zombies SessionStart adapter for Claude Code and Copilot CLI (ADR 0008):
-# reads the hook JSON on stdin and runs `nz sweep` for its session_id. The
-# sweep records this session as live, with the hook's parent (the agent
-# process, on both hosts) as owner unless NZ_SESSION_PID says otherwise, and
-# cleans Ledgers of dead sessions. Always exits 0 so a failure never blocks
+# no-zombies SessionStart adapter for Claude Code, Copilot CLI and Codex (ADR
+# 0008): reads the hook JSON on stdin and runs `nz sweep` for its session_id.
+# The sweep records this session as live, with the hook's parent as owner
+# unless NZ_SESSION_PID says otherwise, and cleans Ledgers of dead sessions.
+# The parent is the agent process on Claude Code and Copilot CLI, and Codex's
+# shared app-server daemon on Codex, which outlives every session: the Sweep
+# never cleans a live Codex session, and SessionEnd cleans a closed one. Always exits 0 so a failure never blocks
 # the session starting; input that is not JSON is logged with `nz fail`.
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
