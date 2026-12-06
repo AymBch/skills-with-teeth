@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 
-# honest-estimates Stop adapter for Claude Code and Codex (ADR 0008), whose
-# Stop input and answers are the same. Reads the hook JSON on stdin, in its
+# honest-estimates Stop adapter for Claude Code, Codex and Copilot CLI (ADR
+# 0008), whose Stop answers are the same. Reads the hook JSON on stdin, in its
 # cwd:
-# 1. Unless Claude is already continuing from a Stop block, pipes the reply
-#    (last_assistant_message) to `est check`. A broken rule blocks the stop
-#    once with est's reason; the agent keeps working, so no idle tick.
+# 1. Unless the agent is already continuing from a Stop block, pipes the reply
+#    to `est check`: last_assistant_message, or on Copilot CLI, which sends no
+#    reply text, the last final answer in its transcript. A broken rule blocks
+#    the stop once with est's reason; the agent keeps working, so no idle tick.
 #    Any other exit lets the reply through and is logged with `est fail`
 #    (ADR 0007).
 # 2. Runs `est tick idle` (the agent now waits for the user), then
 #    `est report --quiet`, and shows its lines as one systemMessage.
-# Prints nothing when there is nothing to say. Always exits 0.
+# Prints nothing when there is nothing to say. Always exits 0; input that is
+# not JSON is logged with `est fail`.
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EST_BIN="$(cd "$HOOK_DIR/../bin" && pwd)/est"
@@ -26,13 +28,13 @@ json_escape() {
   awk '{ gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, " "); gsub(/\r/, ""); printf "%s%s", sep, $0; sep = "\\n" }'
 }
 
-# Print the decoded string value of the first "last_assistant_message" key.
-# Exits non-zero when it is missing or not a string.
-reply_text() {
-  awk '
+# Print the decoded string value of the first key $1 on stdin. Exits non-zero
+# when it is missing or not a string.
+json_string() {
+  awk -v key="$1" '
     { buf = buf $0 "\n" }
     END {
-      k = "\"last_assistant_message\""
+      k = "\"" key "\""
       i = index(buf, k)
       if (!i) exit 3
       rest = substr(buf, i + length(k))
@@ -55,14 +57,43 @@ reply_text() {
     }'
 }
 
+# Print the reply of this turn from Copilot CLI's transcript (JSONL) at
+# transcript_path: the content of the last assistant.message after the last
+# user.message, when it is a final answer and its turn has ended
+# (docs/hosts/copilot.md). Copilot writes these lines just after this hook
+# starts, so wait up to 3 s for them. The format is Copilot's own; when it
+# changes, this prints nothing and the check is skipped.
+copilot_reply() {
+  local transcript line tries=0
+  transcript="$(printf '%s\n' "$input" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p' | head -n 1)"
+  [[ -f "$transcript" ]] || return 3
+  while :; do
+    line="$(awk '
+      /^\{"type":"user\.message"/ { reply = ""; ended = 0 }
+      /^\{"type":"assistant\.message"/ { reply = index($0, "\"phase\":\"final_answer\"") ? $0 : ""; ended = 0 }
+      /^\{"type":"assistant\.turn_end"/ { ended = 1 }
+      END { if (ended && reply != "") print reply }' "$transcript")"
+    [[ -n "$line" ]] && break
+    tries=$((tries + 1))
+    [[ "$tries" -lt 30 ]] || return 3
+    sleep 0.1
+  done
+  printf '%s\n' "$line" | json_string content
+}
+
 input="$(cat)"
+case "$input" in
+  "{"*) ;;
+  *) "$EST_BIN" fail "Stop hook ($host) got input that is not JSON" >/dev/null 2>&1; exit 0 ;;
+esac
 # The first "session_id" and "cwd" strings in the hook JSON.
 session="$(printf '%s\n' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._-][A-Za-z0-9._-]*\)".*/\1/p' | head -n 1)"
 cwd="$(printf '%s\n' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p' | head -n 1)"
 if [[ -n "$cwd" && -d "$cwd" ]]; then cd "$cwd" 2>/dev/null || exit 0; fi
 
 if ! printf '%s\n' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
-  if reply="$(printf '%s\n' "$input" | reply_text)"; then
+  if reply="$(printf '%s\n' "$input" | json_string last_assistant_message)" ||
+     { [[ "$host" == copilot ]] && reply="$(copilot_reply)"; }; then
     reason="$(printf '%s\n' "$reply" | "$EST_BIN" check 2>/dev/null)"
     rc=$?
     if [[ "$rc" -eq 1 && -n "$reason" ]]; then

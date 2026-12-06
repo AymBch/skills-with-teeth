@@ -13,7 +13,7 @@ Recorded on 2026-12-06 with GitHub Copilot CLI 1.0.121 on macOS, using the probe
 | 5 | Does a rewrite run? Is the prompt still shown? | Yes, with no decision, in both shapes: Claude's `updatedInput` and Copilot's `modifiedArgs`. The approval prompt is still shown, with the rewritten command in it. With `allow`, the rewrite runs and the approval prompt is skipped; `allow` alone also skips it. The agent is told its call was substituted. | `effects.log`: `rewritten-rewrite-claude`, `rewritten-rewrite-flat` after a prompt; `rewritten-rewrite-claude-allow` and `original allow-only` with none. |
 | 6 | Shell command field? | `tool_name` is `Bash`; the command is `tool_input.command`, followed by `tool_input.description`. | PreToolUse fixture. |
 | 7 | Does UserPromptSubmit text reach the model? | No. The agent read the mode file instead of answering `mango`. | `prompt-context`: answered `prompt-context`. |
-| 8 | Stop block, loop guard, reply text? | A block continues the turn once, with the reason sent as a new prompt; the next Stop has `stop_hook_active: true`. There is no reply text in the input. The reply is in the transcript at `transcript_path` (`events.jsonl`): the last `assistant.message` line with `"phase":"final_answer"` holds it in `content`, and it is written before the Stop hook starts. | `stop-block`: `pineapple`. `fixtures/copilot/transcript-tail.jsonl`. |
+| 8 | Stop block, loop guard, reply text? | A block continues the turn once, with the reason sent as a new prompt; the next Stop has `stop_hook_active: true`. There is no reply text in the input. The reply is in the transcript at `transcript_path` (`events.jsonl`): the last `assistant.message` line with `"phase":"final_answer"` holds it in `content`. It is written just after the Stop hook starts, within 0.5 s (superseded 2026-12-06: first recorded as written before). Until then the last final answer in the file is the previous turn's. | `stop-block`: `pineapple`. `fixtures/copilot/transcript-tail.jsonl`. Line counts logged every 0.5 s from inside a Stop hook (honest-estimates check, below). |
 | 9 | Stop `systemMessage`? Plain text? | `systemMessage` is not shown. Plain text is ignored with no warning. | Screen. |
 | 10 | SessionEnd limits; after a kill? | `/exit` fires SessionEnd at once with `reason: "user_exit"`, but Copilot exits about 2 s later and the hook is stopped with it. After `kill -9`: no SessionEnd. | `slow-end start` with no `done`. Killed session: no SessionEnd record. |
 | 11 | Trust? | No hook review. The folder-trust question at first start ("Do you trust the files in this folder?") covers everything, and plugin hooks run once installed. | Screen. |
@@ -29,9 +29,18 @@ Also seen:
 - **The session owner is the hook's parent**, as on Claude Code, so the Sweep works unchanged.
 - **The end-of-turn report line is invisible on Copilot**, because `systemMessage` isn't shown. A report must reach the user another way, or the README must say it is missing on Copilot.
 - **Session-end cleanup gets about 2 seconds.** `nz clean` and `est tick end` must finish in that time or hand the work to a detached process; the Sweep covers the rest.
-- **honest-estimates checks the reply by reading the transcript.** The `events.jsonl` format is Copilot's own and not documented, so a change there turns the check off; the adapter must fail open.
+- **honest-estimates checks the reply by reading the transcript.** It waits up to 3 s for this turn's final answer after the last `user.message`. The `events.jsonl` format is Copilot's own and not documented, so a change there turns the check off; the adapter must fail open.
 - **UserPromptSubmit output is dropped.** That doesn't matter: est's hook prints nothing.
 - **Adapters must `cd` to the input's `cwd`**, because hooks start in the plugin root.
+
+## Checked by hand: honest-estimates
+
+On 2026-12-06 with Copilot CLI 1.0.121, the plugin loaded with `--plugin-dir` from the branch of #25, and a temporary state folder:
+- A first version read the transcript's last final answer at once. It let the first bare "This will take 2-3 weeks." through and blocked the next, harmless reply for the previous one. The adapter now waits for this turn's answer.
+- With the fix, "This will take 2-3 weeks." was blocked once with `est check`'s reason; the agent ran `est plan` and answered with its breakdown, which went through. A plain reply before it was not blocked.
+- An Agent task started before a turn and closed after it recorded its time (1 min, 1 session). `est doctor` printed `hooks: copilot, last ran 37 s ago` and the note to use `est report`.
+- `/exit` ran the SessionEnd hook (`hooks.tsv` updated).
+- The end-of-turn report line was not shown, as expected; `est report` listed the task as `miss` next to its range.
 
 ## Checked by hand: no-zombies
 
