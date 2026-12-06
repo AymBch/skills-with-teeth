@@ -1,5 +1,13 @@
 # honest-estimates
 
+## 0.2.1
+
+### Patch Changes
+
+- [#39](https://github.com/AymBch/skills-with-teeth/pull/39) [`a4dce95`](https://github.com/AymBch/skills-with-teeth/commit/a4dce95d4ae7d95babf5e60a67598e9750aca829) Thanks [@AymBch](https://github.com/AymBch)! - A task started and finished within one reply now records the time it took, instead of 0 min and a miss.
+
+- [#38](https://github.com/AymBch/skills-with-teeth/pull/38) [`826096d`](https://github.com/AymBch/skills-with-teeth/commit/826096dc796c08664e7a85b2f5e46fe1daa070d6) Thanks [@AymBch](https://github.com/AymBch)! - The skill text now tells the agent where `est` is on every agent, not only on Claude Code.
+
 ## 0.2.0
 
 ### Minor Changes

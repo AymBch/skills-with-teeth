@@ -1,5 +1,11 @@
 # no-zombies
 
+## 0.2.1
+
+### Patch Changes
+
+- [#38](https://github.com/AymBch/skills-with-teeth/pull/38) [`826096d`](https://github.com/AymBch/skills-with-teeth/commit/826096dc796c08664e7a85b2f5e46fe1daa070d6) Thanks [@AymBch](https://github.com/AymBch)! - `nz report` works from your own terminal and on Codex: with no session it lists what every session still has running, instead of failing with "NZ_SESSION is unset". The skill text now says how to find `nz` on every agent, and what Codex doesn't record.
+
 ## 0.2.0
 
 ### Minor Changes
