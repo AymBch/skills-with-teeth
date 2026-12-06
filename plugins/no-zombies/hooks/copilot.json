@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "hooks": {}
+  "hooks": {
+    "PreToolUse": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/pre-tool-use.sh\" copilot", "timeoutSec": 30 }
+    ],
+    "SessionStart": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" copilot", "timeoutSec": 30 }
+    ],
+    "Stop": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/stop.sh\" copilot", "timeoutSec": 30 }
+    ],
+    "SessionEnd": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/session-end.sh\" copilot", "timeoutSec": 3 }
+    ]
+  }
 }

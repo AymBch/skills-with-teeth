@@ -41,3 +41,12 @@ On 2026-12-06 with Copilot CLI 1.0.121, the plugin loaded with `--plugin-dir` fr
 - An Agent task started before a turn and closed after it recorded its time (1 min, 1 session). `est doctor` printed `hooks: copilot, last ran 37 s ago` and the note to use `est report`.
 - `/exit` ran the SessionEnd hook (`hooks.tsv` updated).
 - The end-of-turn report line was not shown, as expected; `est report` listed the task as `miss` next to its range.
+
+## Checked by hand: no-zombies
+
+On 2026-12-06 with Copilot CLI 1.0.121, the plugin loaded with `--plugin-dir` from the branch of #26, a temporary state folder, and a Decoy `http.server` on port 8766 started outside the agent:
+- Copilot showed the rewritten command (`... nz run -- bash -c 'nohup python3 -m http.server 8765 ...'`) in its approval prompt before running it. Before the first one it also asked for path access to `bin/nz`, which is outside the project.
+- The detached server on 8765 was in the Ledger as Owned; `nz report` listed it, and the Decoy only as a Suspect.
+- `sleep 900` was denied by no-zombies.
+- After `/exit`, port 8765 was free, the session's Ledger was gone, and the Decoy still listened on 8766.
+- The end-of-turn report line is not shown on Copilot, as expected.
