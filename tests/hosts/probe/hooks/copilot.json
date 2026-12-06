@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\" copilot PreToolUse", "timeoutSec": 30 }
+    ],
+    "SessionStart": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\" copilot SessionStart", "timeoutSec": 30 }
+    ],
+    "UserPromptSubmit": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\" copilot UserPromptSubmit", "timeoutSec": 30 }
+    ],
+    "Stop": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\" copilot Stop", "timeoutSec": 30 }
+    ],
+    "SessionEnd": [
+      { "type": "command", "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/probe.sh\" copilot SessionEnd", "timeoutSec": 30 }
+    ]
+  }
+}

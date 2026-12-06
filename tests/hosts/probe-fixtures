@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Split a hook probe log into one JSON fixture per event, with personal data
+# replaced, so tests can replay what a host really sent.
+#
+# Usage: probe-fixtures <probe.log> <host> [out-dir]
+#   Writes <out-dir>/<Event>.json (default tests/hosts/fixtures/<host>/) from
+#   the first record of each event for that host. Replaces the home dir with
+#   /home/user, a path segment named after the user with "user", and every
+#   session id with a fixed fake id. Prints each file it wrote.
+set -euo pipefail
+
+log="${1:?usage: probe-fixtures <probe.log> <host> [out-dir]}"
+host="${2:?usage: probe-fixtures <probe.log> <host> [out-dir]}"
+out="${3:-$(cd "$(dirname "$0")" && pwd)/fixtures/$host}"
+[[ -f "$log" ]] || { echo "probe-fixtures: no log at $log" >&2; exit 1; }
+mkdir -p "$out"
+
+fake="00000000-0000-4000-8000-000000000000"
+user="$(id -un)"
+dashed_home="${HOME//\//-}"
+
+# Print "<event><TAB><stdin line>" for the first record of each event.
+records="$(awk -v host="$host" '
+  /^=== / {
+    ev = ""; keep = 0
+    if (index($0, " host=" host " ") && match($0, / event=[A-Za-z]+/)) {
+      ev = substr($0, RSTART + 7, RLENGTH - 7)
+      if (!(ev in seen)) { seen[ev] = 1; keep = 1; order[++n] = ev }
+    }
+    next
+  }
+  /^--- stdin$/ { body = keep; next }
+  /^--- / { body = 0; next }
+  # A multi-line stdin is joined into one line.
+  body { buf[ev] = (ev in buf) ? buf[ev] " " $0 : $0 }
+  END { for (i = 1; i <= n; i++) if (buf[order[i]] != "") print order[i] "\t" buf[order[i]] }
+' "$log")"
+
+[[ -n "$records" ]] || { echo "probe-fixtures: no records for host $host" >&2; exit 1; }
+
+while IFS="$(printf '\t')" read -r ev json; do
+  [[ -n "$ev" ]] || continue
+  # Every session id value, whatever the field casing.
+  ids="$(printf '%s\n' "$json" | grep -oE '"(session_id|sessionId)"[[:space:]]*:[[:space:]]*"[^"]+"' | sed 's/.*"\([^"]*\)"$/\1/' | sort -u || true)"
+  for id in $ids; do
+    # A short id would also match ordinary text; real ids are long.
+    [[ "${#id}" -ge 8 ]] || continue
+    json="${json//$id/$fake}"
+  done
+  json="${json//$HOME//home/user}"
+  # Hosts name project dirs after the path with / as -, e.g. -Users-<name>-src.
+  json="${json//$dashed_home/-home-user}"
+  json="${json//\/$user\///user/}"
+  if [[ "${#user}" -ge 3 && "$json" == *"$user"* ]]; then
+    echo "probe-fixtures: $ev still contains the user name; edit the log by hand first" >&2
+    exit 1
+  fi
+  printf '%s\n' "$json" > "$out/$ev.json"
+  echo "$out/$ev.json"
+done <<< "$records"

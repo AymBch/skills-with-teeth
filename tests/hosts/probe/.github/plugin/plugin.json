@@ -1,0 +1,8 @@
+{
+  "name": "probe",
+  "version": "0.0.0",
+  "description": "Test tooling: records what an agent host sends to each hook. Not for everyday use.",
+  "author": { "name": "skills-with-teeth" },
+  "license": "MIT",
+  "hooks": "./hooks/copilot.json"
+}
