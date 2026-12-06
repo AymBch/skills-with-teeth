@@ -45,7 +45,7 @@ make_plugin() {
   make_plugin beta 1.0.0 0.3.0
   run "$SYNC" --check "$ROOT"
   [ "$status" -eq 1 ]
-  [[ "$output" == *"beta: plugin.json has 0.3.0, package.json has 1.0.0"* ]] || false
+  [[ "$output" == *"beta: .claude-plugin/plugin.json has 0.3.0, package.json has 1.0.0"* ]] || false
   [[ "$output" != *"alpha"* ]] || false
   grep -q '"version": "0.3.0"' "$ROOT/plugins/beta/.claude-plugin/plugin.json" || false
 }
@@ -68,4 +68,32 @@ make_plugin() {
 @test "this repo's plugins are in sync" {
   run "$SYNC" --check "$BATS_TEST_DIRNAME/../.."
   [ "$status" -eq 0 ]
+}
+
+# add_host_manifest <plugin> <relative path> <version>
+add_host_manifest() {
+  mkdir -p "$ROOT/plugins/$1/$(dirname "$2")"
+  printf '{\n  "name": "%s",\n  "version": "%s",\n  "hooks": "./hooks/x.json"\n}\n' "$1" "$3" > "$ROOT/plugins/$1/$2"
+}
+
+@test "sync writes the version into the Codex and Copilot manifests too" {
+  make_plugin alpha 0.2.0 0.1.0
+  add_host_manifest alpha .codex-plugin/plugin.json 0.1.0
+  add_host_manifest alpha .github/plugin/plugin.json 0.1.0
+  run "$SYNC" "$ROOT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"alpha 0.1.0 -> 0.2.0 (.codex-plugin/plugin.json)"* ]] || false
+  [[ "$output" == *"alpha 0.1.0 -> 0.2.0 (.github/plugin/plugin.json)"* ]] || false
+  grep -q '"version": "0.2.0"' "$ROOT/plugins/alpha/.codex-plugin/plugin.json" || false
+  grep -q '"version": "0.2.0"' "$ROOT/plugins/alpha/.github/plugin/plugin.json" || false
+  grep -q '"hooks": "./hooks/x.json"' "$ROOT/plugins/alpha/.codex-plugin/plugin.json" || false
+}
+
+@test "check names a host manifest that is out of sync" {
+  make_plugin alpha 0.1.0 0.1.0
+  add_host_manifest alpha .github/plugin/plugin.json 0.0.9
+  run "$SYNC" --check "$ROOT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"alpha: .github/plugin/plugin.json has 0.0.9, package.json has 0.1.0"* ]] || false
+  [[ "$output" != *".claude-plugin"* ]] || false
 }

@@ -1,13 +1,65 @@
 #!/usr/bin/env bash
-# Validate the marketplace and every plugin it lists with Claude Code's own
-# validator. The marketplace check alone accepts a "source" folder that does
-# not exist, so each listed plugin is validated by its path as well.
+# Validate every plugin manifest before it reaches users:
+# 1. Each plugin has a manifest per host (scripts/lib/manifests.sh). Each is
+#    valid JSON with the Claude manifest's name, version and description, and
+#    its "hooks" path names a JSON file inside the plugin.
+# 2. No plugin contains a symlink: Codex drops them at install.
+# 3. Claude Code's own validator passes on the marketplace and every plugin it
+#    lists. Its marketplace check accepts a "source" folder that does not
+#    exist, so each listed plugin is validated by its path as well.
 #
-# Usage: validate-manifests [repo-root]   (needs the `claude` CLI)
+# Usage: validate-manifests [repo-root]   (needs `node` and the `claude` CLI)
 set -euo pipefail
 
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+# shellcheck source=scripts/lib/manifests.sh
+source "$(dirname "$0")/lib/manifests.sh"
 cd "$root"
+
+# shellcheck disable=SC2016  # reason: single-quoted JavaScript, no shell expansion wanted
+node -e '
+const fs = require("fs"), path = require("path");
+const hosts = process.argv[1].split(" ").slice(1);
+let failed = false;
+const fail = (msg) => { console.error(msg); failed = true; };
+const readJson = (file) => {
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
+  catch (e) { fail(`${file}: not valid JSON (${e.message})`); return null; }
+};
+for (const dir of fs.readdirSync("plugins")) {
+  const plugin = path.join("plugins", dir);
+  const claude = path.join(plugin, ".claude-plugin", "plugin.json");
+  if (!fs.existsSync(claude)) continue;
+  const base = readJson(claude);
+  if (!base) continue;
+  for (const rel of hosts) {
+    const file = path.join(plugin, rel);
+    if (!fs.existsSync(file)) { fail(`${dir}: no ${rel}; every plugin has a manifest per host (ADR 0016)`); continue; }
+    const m = readJson(file);
+    if (!m) continue;
+    for (const key of ["name", "version", "description"]) {
+      if (m[key] !== base[key]) fail(`${dir}: ${rel} has ${key} ${JSON.stringify(m[key])}, .claude-plugin/plugin.json has ${JSON.stringify(base[key])}`);
+    }
+    if (typeof m.hooks !== "string") { fail(`${dir}: ${rel} has no "hooks" path`); continue; }
+    const hooks = path.resolve(plugin, m.hooks);
+    if (!m.hooks.startsWith("./") || !hooks.startsWith(path.resolve(plugin) + path.sep)) {
+      fail(`${dir}: ${rel} "hooks" must be a ./ path inside the plugin`);
+    } else if (!fs.existsSync(hooks)) {
+      fail(`${dir}: ${rel} names ${m.hooks}, which does not exist`);
+    } else {
+      readJson(hooks);
+    }
+  }
+}
+process.exit(failed ? 1 : 0);
+' "$HOST_MANIFESTS"
+
+links="$(find plugins -type l)"
+if [[ -n "$links" ]]; then
+  echo "symlinks in plugins/ (Codex drops them at install; use real files):" >&2
+  echo "$links" >&2
+  exit 1
+fi
 
 claude plugin validate . --strict
 sources="$(sed -n 's/^[[:space:]]*"source"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .claude-plugin/marketplace.json)"

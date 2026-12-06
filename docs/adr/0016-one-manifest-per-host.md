@@ -1,0 +1,5 @@
+# 0016: One plugin manifest per agent host
+
+2026-12-06. Status: accepted.
+
+Codex CLI and Copilot CLI both read our `.claude-plugin/plugin.json`, but each checks its own manifest first: Codex `.codex-plugin/plugin.json`, Copilot `.github/plugin/plugin.json` (probe runs in `docs/hosts/`). Their hook input and the answers they accept differ from Claude Code's and from each other's. We decided to give each plugin one manifest per host, each pointing at that host's hooks file (`hooks/hooks.json` for Claude Code, `hooks/codex.json`, `hooks/copilot.json`), so each host loads only hooks written for it. The manifests share one name, version and description: `scripts/sync-plugin-versions` writes the version into all of them, `scripts/check-beta` checks the Beta label in all of them, and `scripts/validate-manifests` fails when they disagree. We rejected one shared hooks file whose scripts guess the host from the input, because a wrong guess would send one host an answer it treats as a failure, and fail open. A Codex-only marketplace file was not needed: Codex reads `.claude-plugin/marketplace.json` as it is.

@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
 # Enforce the Beta rule: a plugin below 1.0.0 is Beta, so its description in
-# plugins/<name>/.claude-plugin/plugin.json and in .claude-plugin/marketplace.json
-# starts with "Beta: "; a plugin at 1.0.0 or later has no such prefix.
+# every host manifest of the plugin (scripts/lib/manifests.sh) and in
+# .claude-plugin/marketplace.json starts with "Beta: "; a plugin at 1.0.0 or
+# later has no such prefix.
 #
 # Usage: check-beta [repo-root]
 set -euo pipefail
 
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 market="$root/.claude-plugin/marketplace.json"
-
-# Print the value of the first "<key>" in a JSON file.
-read_key() {
-  sed -n "s/^[[:space:]]*\"$2\"[[:space:]]*:[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p" "$1" | head -n 1
-}
+# shellcheck source=scripts/lib/manifests.sh
+source "$(dirname "$0")/lib/manifests.sh"
 
 # Print the description of the marketplace entry named $1; exit 1 if absent.
 market_description() {
@@ -44,7 +42,11 @@ for manifest in "$root"/plugins/*/.claude-plugin/plugin.json; do
   [[ -f "$manifest" ]] || continue
   name="$(read_key "$manifest" name)"
   version="$(read_key "$manifest" version)"
-  check_label "$name" "$version" plugin.json "$(read_key "$manifest" description)"
+  plugin_dir="${manifest%/.claude-plugin/plugin.json}"
+  for rel in $HOST_MANIFESTS; do
+    [[ -f "$plugin_dir/$rel" ]] || continue
+    check_label "$name" "$version" "$rel" "$(read_key "$plugin_dir/$rel" description)"
+  done
   if desc="$(market_description "$name")"; then
     check_label "$name" "$version" marketplace.json "$desc"
   else
