@@ -88,10 +88,15 @@ est_tick() {
 # Print "seconds sessions" of Agent time for a project between start and now.
 # A session's first tick being idle means it was mid-turn when the task
 # started; work never closed ends at now; overlapping sessions are merged.
+# No tick at all since start means start and done fell in one reply: the
+# whole interval counts, as one session.
 est_agent_seconds() {
   local project="$1" start="$2" now="$3" ticks
   ticks="$(est_ticks_path)"
-  [ -f "$ticks" ] || { printf '0 0\n'; return 0; }
+  if [ ! -f "$ticks" ] || ! LC_ALL=C awk -F '\t' -v p="$project" '$4 == p { found = 1; exit } END { exit !found }' "$ticks"; then
+    if [ "$now" -gt "$start" ]; then printf '%s 1\n' "$((now - start))"; else printf '0 0\n'; fi
+    return 0
+  fi
   LC_ALL=C awk -F '\t' -v OFS='\t' -v p="$project" '$4 == p { print $1, $2, $3 }' "$ticks" \
     | LC_ALL=C sort -t "$(printf '\t')" -k2,2 -k1,1n \
     | LC_ALL=C awk -F '\t' -v OFS='\t' -v start="$start" -v now="$now" '
