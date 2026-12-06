@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# honest-estimates SessionEnd adapter for Claude Code and Codex (ADR 0008):
-# reads the hook JSON on stdin and runs `est tick end` for its session in its
-# cwd. Thin on purpose: all logic is in est. Always exits 0, so a failure
-# never blocks.
+# honest-estimates SessionEnd adapter for Claude Code, Codex and Copilot CLI
+# (ADR 0008): reads the hook JSON on stdin and runs `est tick end` for its
+# session in its cwd. Thin on purpose: all logic is in est. Always exits 0, so
+# a failure never blocks. Input that is not JSON is logged with `est fail`.
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EST_BIN="$(cd "$HOOK_DIR/../bin" && pwd)/est"
@@ -15,6 +15,10 @@ case "${1:-claude}" in
 esac
 
 input="$(cat)"
+case "$input" in
+  "{"*) ;;
+  *) "$EST_BIN" fail "SessionEnd hook ($host) got input that is not JSON" >/dev/null 2>&1; exit 0 ;;
+esac
 # The first "session_id" and "cwd" strings in the hook JSON.
 session="$(printf '%s\n' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._-][A-Za-z0-9._-]*\)".*/\1/p' | head -n 1)"
 cwd="$(printf '%s\n' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p' | head -n 1)"

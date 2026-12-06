@@ -95,8 +95,10 @@ est_doctor_hooks() {
       else a = int(age / 86400) " d"
       printf "hooks: %s, last ran %s ago\n", $1, a
       if ($1 == "codex") codex = 1
+      if ($1 == "copilot") copilot = 1
     }
     END {
       if (codex) print "codex: each plugin update turns the hooks off until you trust them again in /hooks"
+      if (copilot) print "copilot: the end-of-turn report is not shown there; run est report to see it"
     }'
 }
