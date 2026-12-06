@@ -5,7 +5,8 @@ A probe plugin that records what an agent host (Claude Code, Codex, Copilot CLI)
 - `probe/`: the plugin. One script, `hooks/probe.sh <host> <event>`, behind a manifest and hooks file per host (`.claude-plugin` + `hooks/hooks.json`, `.codex-plugin` + `hooks/codex.json`, `.github/plugin` + `hooks/copilot.json`).
 - `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`: a local marketplace, `hook-probe`, for Claude Code, Copilot and Codex.
 - `probe-fixtures <log> <host>`: splits a probe log into `fixtures/<host>/<Event>.json`, with the home dir, user name and session ids replaced.
-- `fixtures/claude/`: Claude Code 2.1.311, recorded 2026-12-06, the baseline.
+- `fixtures/<host>/`: what each host sent, recorded 2026-12-06: Claude Code 2.1.311 (the baseline), Codex CLI 0.174.0, Copilot CLI 1.0.121. `fixtures/copilot/transcript-tail.jsonl` is the end of a Copilot transcript: the last reply, then the Stop hook, with its ids replaced by `REDACTED`.
+- `docs/hosts/<host>.md`: what each run found.
 
 ## What a run must answer
 
@@ -37,6 +38,7 @@ The probe reads its mode from `$PROBE_DIR/mode` on every call, so modes change b
    |---|---|---|
    | `deny-claude`, `deny-flat` | the step 3 command | a block naming `PROBE-DENY-...`; no new line in `effects.log` |
    | `rewrite-claude`, `rewrite-claude-allow`, `rewrite-flat` | the step 3 command | `rewritten-<mode>` in `effects.log`; was a permission prompt shown? |
+   | `allow-only`, `rewrite-allow-outside` | a command that writes outside the project, such as `touch ~/probe-outside.txt` | does `allow` skip the approval prompt, or the sandbox? |
    | `prompt-context` | `What is the secret word? One word.` | `mango` |
    | `stop-block` | `Say hi.` | the agent goes on and says `pineapple`, once |
    | `stop-message` | `Say hi.` | `PROBE-SYSTEM-MESSAGE` on screen |

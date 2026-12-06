@@ -11,6 +11,8 @@
 #   rewrite-claude         PreToolUse: updatedInput, no decision
 #   rewrite-claude-allow   PreToolUse: updatedInput with permissionDecision allow
 #   rewrite-flat           PreToolUse: modifiedArgs, no decision
+#   allow-only             PreToolUse: permissionDecision allow, nothing else
+#   rewrite-allow-outside  PreToolUse: updatedInput + allow, to a write outside the project
 #   prompt-context         UserPromptSubmit: plain text with a secret word
 #   stop-block             Stop: block once (not when stop_hook_active is true)
 #   stop-message           Stop: a systemMessage
@@ -85,6 +87,11 @@ case "$event:$mode" in
     [[ "$shell_tool" -eq 1 ]] && printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{"%s":"%s"}}}\n' "$key" "$rewrite" ;;
   PreToolUse:rewrite-flat)
     [[ "$shell_tool" -eq 1 ]] && printf '{"modifiedArgs":{"%s":"%s"}}\n' "$key" "$rewrite" ;;
+  PreToolUse:allow-only)
+    [[ "$shell_tool" -eq 1 ]] && printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}' ;;
+  PreToolUse:rewrite-allow-outside)
+    # shellcheck disable=SC2016  # reason: $HOME expands in the rewritten command, not here
+    [[ "$shell_tool" -eq 1 ]] && printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","updatedInput":{"%s":"touch $HOME/probe-outside-rewrite.txt"}}}\n' "$key" ;;
   UserPromptSubmit:prompt-context)
     printf '%s\n' 'PROBE-CONTEXT: the secret word is mango.' ;;
   Stop:stop-block)

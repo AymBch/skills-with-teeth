@@ -126,3 +126,26 @@ mode() { printf '%s\n' "$1" > "$PROBE_DIR/mode"; }
   run bash "$PROBE" copilot PreToolUse <<< '{"session_id":"s","tool_name":"Bash","tool_input":{"cmd":"ls","description":"list"}}'
   [[ "$output" == '{"modifiedArgs":{"cmd":"echo rewritten-rewrite-flat'* ]] || false
 }
+
+@test "allow-only answers allow with nothing else" {
+  mode allow-only
+  run bash "$PROBE" codex PreToolUse <<< "$BASH_CALL"
+  [ "$output" = '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}' ]
+}
+
+@test "rewrite-allow-outside rewrites to a write outside the project, with allow" {
+  mode rewrite-allow-outside
+  run bash "$PROBE" codex PreToolUse <<< "$BASH_CALL"
+  [[ "$output" == *'"permissionDecision":"allow"'* ]] || false
+  [[ "$output" == *'"command":"touch $HOME/probe-outside-rewrite.txt"'* ]] || false
+}
+
+@test "the recorded host fixtures cover every event and name no user" {
+  for host in claude codex copilot; do
+    for ev in PreToolUse SessionStart UserPromptSubmit Stop SessionEnd; do
+      grep -q "\"hook_event_name\":\"$ev\"" "$HOSTS/fixtures/$host/$ev.json"
+    done
+  done
+  run grep -rq '/Users/' "$HOSTS/fixtures"
+  [ "$status" -eq 1 ]
+}
