@@ -59,6 +59,7 @@ nz_doctor_hooks() {
   file="$(nz_ledger_dir)/hooks.tsv"
   if [[ ! -s "$file" || -L "$file" ]]; then
     printf 'hooks: none seen yet; they run when you next send the agent a message\n'
+    printf 'hooks: on Codex, trust them first in /hooks\n'
     return 0
   fi
   LC_ALL=C sort -t "$(printf '\t')" -k2,2nr "$file" | LC_ALL=C awk -F '\t' -v now="$(date +%s)" '
@@ -71,8 +72,14 @@ nz_doctor_hooks() {
       else a = int(age / 86400) " d"
       printf "hooks: %s, last ran %s ago\n", $1, a
       if ($1 == "copilot") copilot = 1
+      if ($1 == "codex") codex = 1
     }
     END {
+      if (codex) {
+        print "codex: each plugin update turns the hooks off until you trust them again in /hooks"
+        print "codex: commands are checked but not recorded; what the agent leaves running shows as a Suspect in nz report"
+        print "codex: NZ_ALLOW from your shell does not reach the hooks; allow a rule in ~/.config/no-zombies/config"
+      }
       if (copilot) print "copilot: the end-of-turn report is not shown there; run nz report to see it"
     }'
 }

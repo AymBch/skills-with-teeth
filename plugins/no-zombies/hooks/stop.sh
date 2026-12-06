@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
-# no-zombies Stop adapter for Claude Code and Copilot CLI (ADR 0008): reads
-# the hook JSON on stdin, runs `nz report --quiet` for its session_id and, when
-# that prints a line, shows it as a systemMessage (Copilot CLI does not show
-# it). Prints nothing when all is clean. Thin on purpose: all logic is in nz.
+# no-zombies Stop adapter for Claude Code, Copilot CLI and Codex (ADR 0008):
+# reads the hook JSON on stdin, runs `nz report --quiet` for its session_id
+# and, when that prints a line, shows it as a systemMessage (Copilot CLI does
+# not show it). Prints nothing when all is clean. Thin on purpose: all logic is in nz.
 # Always exits 0 so a failure never blocks the agent; input that is not JSON
 # is logged with `nz fail`.
 

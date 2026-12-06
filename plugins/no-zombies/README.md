@@ -34,6 +34,15 @@ In Claude Code:
 /plugin install no-zombies@skills-with-teeth
 ```
 
+In Codex CLI:
+
+```
+codex plugin marketplace add AymBch/skills-with-teeth
+codex plugin add no-zombies@skills-with-teeth
+```
+
+Then start `codex` and trust the plugin's hooks when it asks (or in `/hooks`). Codex runs no plugin hook until you do, and asks again after every update of the plugin.
+
 In Copilot CLI:
 
 ```
@@ -83,6 +92,8 @@ This table reflects our reading of each project's README when we wrote it; those
 - macOS `mktemp` ignores `TMPDIR`, even with `-t`. Only tools that honour `TMPDIR` (an explicit `"$TMPDIR/..."` template, Python `tempfile`, Node `os.tmpdir`) land in the session temp dir.
 - Git worktrees are reported, never deleted.
 - On Copilot CLI, the end-of-turn report line is not shown: Copilot drops it. Run `nz report` to see what is still running. Copilot still asks before each rewritten command, as it would for the original, and asks once per session for access to the plugin's `nz`, which lives outside your project.
+- On Codex, commands are checked and the worst patterns denied, but not recorded: Codex can only rewrite a command by also approving it, which would skip your approval prompt. What the agent leaves running shows in `nz report` as a Suspect, for you to decide.
+- On Codex, `NZ_ALLOW` set in your shell doesn't reach the hooks. Allow a rule in `~/.config/no-zombies/config` instead.
 - On Copilot CLI, session-end cleanup runs on after Copilot exits, since Copilot gives the hook about 2 seconds. If Copilot is killed instead of closed, no cleanup runs then, and the next session's Sweep does it.
 
 ## Out of scope
@@ -90,7 +101,6 @@ This table reflects our reading of each project's README when we wrote it; those
 - Native Windows (PRs welcome; WSL counts as Linux).
 - Deleting git worktrees.
 - Cleaning up browser profiles (browser processes are covered as processes).
-- Codex (planned, on top of the host-neutral `nz` CLI).
 - Remote, ssh and Kubernetes resources.
 - Stopping runaway agent threads by token or time budget.
 

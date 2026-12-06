@@ -29,3 +29,11 @@ Also seen:
 - **`NZ_ALLOW` set in the user's shell doesn't reach the hooks**: they get the daemon's environment. The home config is the override that works.
 - **honest-estimates ports as it is**: the reply text, the Stop block, `systemMessage` and UserPromptSubmit all behave as on Claude Code. Session end comes late and in 3 s, so timing is closed by the next session's tick.
 - **Doctors must explain trust**, including that every plugin update turns the hooks off until the user trusts them again.
+
+## Checked by hand: no-zombies
+
+On 2026-12-06 with Codex CLI 0.174.0, the plugin installed from a local marketplace on the branch of #24, a temporary state folder, and a Decoy `http.server` on port 8766 started outside the agent:
+- Codex asked to review the plugin's 4 hooks; they ran only after "Trust all".
+- `sleep 900` showed "Blocked by hook" with no-zombies' reason and `Fix:` line. The Allow line still offered `export NZ_ALLOW`, which can't reach Codex hooks; on Codex it now names only the home config.
+- A request to start `nohup python3 -m http.server 8765 &` got no answer from the PreToolUse hook, so nothing was rewritten or recorded. Codex's sandbox ended the server with the command.
+- The session owner recorded by SessionStart was the `codex app-server` daemon. `nz doctor` printed `hooks: codex, last ran 33 s ago` and the three Codex lines. `nz report` listed the Decoy only as a Suspect.
