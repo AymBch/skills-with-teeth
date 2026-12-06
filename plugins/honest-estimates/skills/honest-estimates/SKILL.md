@@ -5,7 +5,7 @@ description: Estimate with est plan - tasks tagged Agent, Human or Wait, ranges 
 
 # honest-estimates
 
-Your sense of "how long" comes from human teams. You do Agent work in minutes and hours, while people and calendars still take days and weeks. `est` keeps the two apart and measures what really happened. The CLI is `${CLAUDE_PLUGIN_ROOT}/bin/est`; `est` with no arguments prints its usage.
+Your sense of "how long" comes from human teams. You do Agent work in minutes and hours, while people and calendars still take days and weeks. `est` keeps the two apart and measures what really happened. The CLI is `bin/est` at this plugin's root, two folders above this file: `${CLAUDE_PLUGIN_ROOT}/bin/est` on Claude Code, `<folder of this SKILL.md>/../../bin/est` on any agent. `est` with no arguments prints its usage.
 
 ## Give an estimate
 1. Split the work into tasks, each at most one agent session. Tag each:

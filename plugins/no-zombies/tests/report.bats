@@ -99,3 +99,25 @@ owned_sleep() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"Nothing Owned or Kept"* ]]
 }
+
+@test "report with no session lists every session's Owned entries" {
+  local mine other
+  mine="$(owned_sleep)"
+  other="$(NZ_SESSION="other-session-$$"; owned_sleep)"
+  NZ_SESSION="" run --separate-stderr "$NZ" report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Owned: $mine sleep 600"* ]] || false
+  [[ "$output" == *"Owned: $other sleep 600"* ]] || false
+  [[ "$stderr" != *"NZ_SESSION"* ]] || false
+}
+
+@test "report with no session and no Ledger says nothing is running" {
+  NZ_SESSION="" run --separate-stderr "$NZ" report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Nothing Owned or Kept is running"* ]] || false
+}
+
+@test "quiet report still needs a session" {
+  NZ_SESSION="" run "$NZ" report --quiet
+  [ "$status" -ne 0 ]
+}
