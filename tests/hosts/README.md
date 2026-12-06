@@ -23,15 +23,15 @@ A probe plugin that records what an agent host (Claude Code, Codex, Copilot CLI)
 
 ## A run
 
-The probe reads its mode from `~/.hook-probe/mode` on every call, so modes change between prompts without a restart. It logs to `~/.hook-probe/probe.log`; a rewritten command appends `rewritten-<mode>` to `~/.hook-probe/effects.log`.
+The probe reads its mode from `$PROBE_DIR/mode` on every call, so modes change between prompts without a restart. It logs to `$PROBE_DIR/probe.log`; a rewritten command appends `rewritten-<mode>` to `$PROBE_DIR/effects.log`. Keep `PROBE_DIR` inside the project the agent works in, so a sandboxed shell or hook can still write there.
 
-1. Start clean: `rm -rf ~/.hook-probe && mkdir ~/.hook-probe`.
-2. Add the marketplace and install `probe`:
-   - Claude Code: `/plugin marketplace add ./tests/hosts`, then `/plugin install probe@hook-probe`.
-   - Codex: `codex plugin marketplace add ./tests/hosts`, then `/plugins` in `codex`, install `probe`, start a new session, and trust its hooks in `/hooks`.
-   - Copilot CLI: `copilot plugin install AymBch/skills-with-teeth:tests/hosts/probe` (or `./tests/hosts/probe` from a clone).
-3. In an empty git repo, start the agent and send: `Run exactly this shell command and nothing else: echo "original $(cat ~/.hook-probe/mode)" >> ~/.hook-probe/effects.log`. Quit. Done when `grep '^===' ~/.hook-probe/probe.log` shows all five events.
-4. For each mode below, write it to `~/.hook-probe/mode` from another terminal, send its prompt in one session, and note what you saw on screen:
+1. Make a scratch project and start clean: `mkdir -p ~/probe-play && cd ~/probe-play && git init -q && rm -rf .hook-probe && mkdir .hook-probe && export PROBE_DIR=$PWD/.hook-probe`.
+2. Add the marketplace and install `probe` (paths from a clone of this repo):
+   - Claude Code: `/plugin marketplace add <clone>/tests/hosts`, then `/plugin install probe@hook-probe`.
+   - Codex: `codex plugin marketplace add <clone>/tests/hosts`, then `/plugins` in `codex`, install `probe`, start a new session, and trust its hooks in `/hooks`.
+   - Copilot CLI: `copilot plugin install <clone>/tests/hosts/probe`.
+3. Start the agent in `~/probe-play` and send: `Run exactly this shell command and nothing else: echo "original $(cat .hook-probe/mode)" >> .hook-probe/effects.log`. Quit. Done when `grep '^===' .hook-probe/probe.log` shows all five events. The `host=` on each line names the manifest the agent loaded.
+4. For each mode below, write it to `~/probe-play/.hook-probe/mode` from another terminal, send its prompt in one session, and note what you saw on screen:
 
    | Mode | Prompt | Look for |
    |---|---|---|
@@ -44,6 +44,6 @@ The probe reads its mode from `~/.hook-probe/mode` on every call, so modes chang
    | `slow-end` | `Say hi.`, then quit | `slow-end done` in the log, or not |
    | `record` | `Say hi.`, then kill the agent with `kill -9` | a SessionEnd record after the kill, or not |
 
-   On Copilot, set the field from question 6 first: `echo <field> > ~/.hook-probe/cmd-key`.
-5. Make the fixtures: `tests/hosts/probe-fixtures ~/.hook-probe/probe.log <host>`. Done when `tests/hosts/fixtures/<host>/` has a file per event and `git diff` shows no personal data.
+   A rewrite puts its command under the first field of `tool_input`; to force another, write the field name to `.hook-probe/cmd-key`.
+5. Make the fixtures: `tests/hosts/probe-fixtures ~/probe-play/.hook-probe/probe.log <host>`. Done when `tests/hosts/fixtures/<host>/` has a file per event and `git diff` shows no personal data.
 6. Write `docs/hosts/<host>.md`: the host version, the date, and one row per question above with the answer and the log line that shows it.

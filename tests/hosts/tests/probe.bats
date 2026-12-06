@@ -120,3 +120,9 @@ mode() { printf '%s\n' "$1" > "$PROBE_DIR/mode"; }
   [ "$status" -eq 0 ]
   [ "$(cat "$BATS_TEST_TMPDIR/fx/Stop.json")" = '{"session_id":"s","stop_reason":"end_turn"}' ]
 }
+
+@test "a rewrite with no key set uses the first key of tool_input" {
+  mode rewrite-flat
+  run bash "$PROBE" copilot PreToolUse <<< '{"session_id":"s","tool_name":"Bash","tool_input":{"cmd":"ls","description":"list"}}'
+  [[ "$output" == '{"modifiedArgs":{"cmd":"echo rewritten-rewrite-flat'* ]] || false
+}

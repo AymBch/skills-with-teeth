@@ -19,7 +19,7 @@
 # A rewrite replaces the shell command with one that appends
 # "rewritten-<mode>" to $PROBE_DIR/effects.log, so the log shows whether the
 # host ran it. The command goes under the key named in $PROBE_DIR/cmd-key, or
-# $PROBE_CMD_KEY (default: command).
+# $PROBE_CMD_KEY, or else the first key of the call's tool_input.
 # Always exits 0. Answers only for shell tools, so file tools are never denied.
 
 host="${1:-unknown}"
@@ -63,7 +63,11 @@ if printf '%s' "$input" | grep -Eq '"tool_?[Nn]ame"[[:space:]]*:[[:space:]]*"(Ba
   shell_tool=1
 fi
 key="$(head -n 1 "$dir/cmd-key" 2>/dev/null | tr -cd "A-Za-z0-9_")"
-key="${key:-${PROBE_CMD_KEY:-command}}"
+key="${key:-${PROBE_CMD_KEY:-}}"
+if [[ -z "$key" ]]; then
+  key="$(printf '%s' "$input" | sed -n 's/.*"tool_\{0,1\}[Ii]nput"[[:space:]]*:[[:space:]]*{[[:space:]]*"\([A-Za-z0-9_]*\)".*/\1/p' | head -n 1)"
+fi
+key="${key:-command}"
 # The rewritten command, ready to sit inside a JSON string.
 rewrite="echo rewritten-$mode >> '$dir/effects.log'"
 if [[ "$dir" == *'"'* || "$dir" == *\\* || "$dir" == *"'"* ]]; then
