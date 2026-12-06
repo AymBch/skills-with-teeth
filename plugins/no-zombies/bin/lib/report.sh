@@ -98,8 +98,28 @@ nz_report_mark_seen() {
   printf '%s\n' "$n" > "$marker" 2>/dev/null || true
 }
 
+# Print the Owned and Kept entries of this session's Ledger that are still
+# running, then its worktrees, one line each.
+nz_report_session() {
+  nz_ledger_check || return 1
+  local lines line verdict kind pid start pgid cmd state
+  lines="$(nz_ledger_read)" || return 1
+  while IFS= read -r line; do
+    [[ -n "$line" ]] || continue
+    IFS=$'\t' read -r kind pid start pgid cmd _ state <<< "$line"
+    [[ "$kind" == "process" && "$pid" =~ ^[0-9]+$ ]] || continue
+    verdict="$(nz_proc_identity "$pid" "$start" "$pgid")"
+    [[ "$verdict" == "same" || "$verdict" == "leader-gone" ]] || continue
+    case "$state" in
+      Owned) printf 'Owned: %s %s\n' "$pid" "$(nz_ledger_unescape "$cmd")" ;;
+      Kept:*) printf 'Kept: %s %s (reason: %s)\n' "$pid" "$(nz_ledger_unescape "$cmd")" "$(nz_ledger_unescape "${state#Kept:}")" ;;
+    esac
+  done <<< "$lines"
+  nz_worktree_report
+}
+
 # nz report [--quiet]: list what is Owned and Kept (with reason) and still
-# running in this session, plus wrap failures and (plain mode only) Suspects. Plain mode prints everything.
+# running in this session (with no NZ_SESSION, plain mode: in every session), plus wrap failures and (plain mode only) Suspects. Plain mode prints everything.
 # --quiet prints at most one line, and nothing when nothing needs attention;
 # it counts only wrap failures this session has not yet been shown (a marker
 # file per session) and never modifies the shared log.
@@ -110,29 +130,23 @@ nz_report() {
     --quiet) quiet=1 ;;
     *) printf '%s\n' "usage: nz report [--quiet]" >&2; return 2 ;;
   esac
-  nz_ledger_check || return 1
-  local lines
-  lines="$(nz_ledger_read)" || return 1
-
-  local owned=0 kept=0 text="" line verdict
-  local kind pid start pgid cmd state
-  while IFS= read -r line; do
-    [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind pid start pgid cmd _ state <<< "$line"
-    [[ "$kind" == "process" && "$pid" =~ ^[0-9]+$ ]] || continue
-    verdict="$(nz_proc_identity "$pid" "$start" "$pgid")"
-    [[ "$verdict" == "same" || "$verdict" == "leader-gone" ]] || continue
-    case "$state" in
-      Owned)
-        owned=$((owned + 1))
-        text+="Owned: $pid $(nz_ledger_unescape "$cmd")"$'\n'
-        ;;
-      Kept:*)
-        kept=$((kept + 1))
-        text+="Kept: $pid $(nz_ledger_unescape "$cmd") (reason: $(nz_ledger_unescape "${state#Kept:}"))"$'\n'
-        ;;
-    esac
-  done <<< "$lines"
+  local text="" part file line
+  if [[ -z "${NZ_SESSION:-}" && $quiet -eq 0 ]]; then
+    # No session: run from the user's own terminal, or on Codex, where no
+    # command carries one. List every session's Ledger.
+    for file in "$(nz_ledger_dir)"/*.tsv; do
+      [[ -e "$file" || -L "$file" ]] || continue
+      part="$(NZ_SESSION="$(basename "$file" .tsv)"; nz_report_session)" || return 1
+      [[ -z "$part" ]] || text+="$part"$'\n'
+    done
+  else
+    part="$(nz_report_session)" || return 1
+    [[ -z "$part" ]] || text+="$part"$'\n'
+  fi
+  local owned kept nwt
+  owned="$(printf '%s' "$text" | grep -c '^Owned: ' || true)"
+  kept="$(printf '%s' "$text" | grep -c '^Kept: ' || true)"
+  nwt="$(printf '%s' "$text" | grep -c '^Worktree: ' || true)"
 
   local failures nfail=0
   if [[ $quiet -eq 1 ]]; then
@@ -145,13 +159,6 @@ nz_report() {
     while IFS= read -r line; do
       text+="Wrap failure: $line"$'\n'
     done <<< "$failures"
-  fi
-
-  local wt nwt=0
-  wt="$(nz_worktree_report)"
-  if [[ -n "$wt" ]]; then
-    nwt="$(printf '%s\n' "$wt" | wc -l | tr -d ' ')"
-    text+="$wt"$'\n'
   fi
 
   local sock=0

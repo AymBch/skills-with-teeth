@@ -31,7 +31,7 @@ Install the no-zombies plugin, and from then on everything the agent starts is r
 16. As a developer, I want the cleaner to refuse a Ledger that someone else could have written, and to check each process's identity again before killing it, so that a forged entry can't turn it into a way to kill any process.
 17. As a developer, I want a reused PID never to be treated as Owned, so that an unrelated process that got the same PID is safe.
 18. As a developer on macOS, I want a detached system process whose environment can't be read (a `sleep` timer, a shell loop) listed as a Suspect with its evidence, so that I can remove it with a yes even though macOS hides the proof of ownership.
-19. As a developer, I want `nz report` to show what is Owned, Kept and Suspect at any time, so that I can see what my agent left running.
+19. As a developer, I want `nz report` to show what is Owned, Kept and Suspect at any time, so that I can see what my agent left running. Run with no session (from my own terminal, or by the agent on Codex), it lists every session's Ledger.
 20. As a developer, I want `nz doctor` to check the install (hooks active, Ledger dir permissions, tools present), so that I know the protection is actually on.
 21. As an agent, I want the skill to tell me how to keep a resource and how to read the report, so that I can do the right thing without guessing.
 22. As a developer on macOS or Linux (WSL included), I want it to work with no extra installs, so that setup is one plugin install.

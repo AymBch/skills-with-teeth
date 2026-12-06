@@ -50,3 +50,7 @@ On 2026-12-06 with Copilot CLI 1.0.121, the plugin loaded with `--plugin-dir` fr
 - `sleep 900` was denied by no-zombies.
 - After `/exit`, port 8765 was free, the session's Ledger was gone, and the Decoy still listened on 8766.
 - The end-of-turn report line is not shown on Copilot, as expected.
+
+## Checked by hand: skill text
+
+On 2026-12-06 (#37), asked to run `est report` and `nz report`, the agent on Claude Code, Copilot CLI 1.0.121 and Codex 0.174.0 each found both CLIs from the skill text: two folders above the SKILL.md whose folder the host gives it.

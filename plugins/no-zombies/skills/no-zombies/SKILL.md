@@ -5,7 +5,7 @@ description: Work safely with the no-zombies Ledger - when to keep a server past
 
 # no-zombies
 
-Hooks record everything you start in a Ledger and remove your Zombies when the session ends. This text tells you how to work with that. Use the CLI at `${CLAUDE_PLUGIN_ROOT}/bin/nz`.
+Hooks record everything you start in a Ledger and remove your Zombies when the session ends. This text tells you how to work with that. The CLI is `bin/nz` at this plugin's root, two folders above this file: `${CLAUDE_PLUGIN_ROOT}/bin/nz` on Claude Code, `<folder of this SKILL.md>/../../bin/nz` on any agent.
 
 ## Keep a server only with a reason
 - Default: do nothing. A dev server you start stays up between turns and is removed at session end.
@@ -35,5 +35,6 @@ A deny names the rule and gives a `Fix:` line. Run the rewrite it gives; do not 
 - Git worktrees are reported only. Never delete one because a report lists it.
 
 ## Platform notes
+- On Codex, hooks check commands but don't record them: a rewrite would skip the user's approval prompt. What you leave running shows as a Suspect, and only the user's yes removes it, so stop your own servers before you finish.
 - On macOS the session marker cannot be read from Apple system binaries such as `sleep` and `bash`, so a detached one is a Suspect, not Owned (ADR 0010). Start long-lived work through `nz run -- <cmd>` or a non-Apple binary.
 - macOS `mktemp` ignores `TMPDIR`. Use `"$TMPDIR/name.XXXXXX"` so files land in the session temp dir.
