@@ -1,0 +1,1 @@
+{"hook_event_name":"UserPromptSubmit","session_id":"00000000-0000-4000-8000-000000000000","timestamp":"2026-12-06T03:06:45.251Z","cwd":"/home/user/probe-play","prompt":"Run exactly this shell command and nothing else: echo \"original $(cat .hook-probe-cp/mode 2>/dev/null)\" >> .hook-probe-cp/effects.log"}

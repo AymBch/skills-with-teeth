@@ -1,0 +1,8 @@
+{
+  "name": "hook-probe",
+  "owner": { "name": "skills-with-teeth" },
+  "description": "Test tooling for skills-with-teeth: a probe plugin that records hook input on each agent host",
+  "plugins": [
+    { "name": "probe", "source": "./probe", "description": "Test tooling: records what an agent host sends to each hook." }
+  ]
+}
