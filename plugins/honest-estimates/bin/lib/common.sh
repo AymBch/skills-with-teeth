@@ -10,7 +10,7 @@ usage: est plan                              read tasks (name TAB tag TAB size|r
        est done <task>                       close it; hooks measured its Agent time
        est log <task> <duration> [--source <text>]   real time of a Human or Wait task
        est check                             read a reply on stdin; exit 1 if it breaks the estimate rule
-       est tick work|idle|end --session <id> called by hooks only
+       est tick work|idle|end --session <id> [--host claude|codex|copilot] called by hooks only
        est fail <text>                       called by hooks only: log a failure that was let through
        est report [--quiet]
        est doctor
@@ -72,4 +72,31 @@ est_doctor() {
   printf 'date: %s\n' "$(est_tool_path date)"
   printf 'track record: %s\n' "$(est_record_path)"
   printf 'now: %s\n' "$(est_now)"
+  est_doctor_hooks
+}
+
+# Print when each host's hooks last ran, newest first, and what a host needs.
+est_doctor_hooks() {
+  local file now
+  file="$(est_hooks_path)"
+  now="$(est_now)"
+  if [ ! -s "$file" ]; then
+    printf 'hooks: none seen yet; they run when you next send the agent a message\n'
+    printf 'hooks: on Codex, trust them first in /hooks\n'
+    return 0
+  fi
+  LC_ALL=C sort -t "$(printf '\t')" -k2,2nr "$file" | LC_ALL=C awk -F '\t' -v now="$now" '
+    {
+      age = now - $2
+      if (age < 0) age = 0
+      if (age < 120) a = age " s"
+      else if (age < 7200) a = int(age / 60) " min"
+      else if (age < 172800) a = int(age / 3600) " h"
+      else a = int(age / 86400) " d"
+      printf "hooks: %s, last ran %s ago\n", $1, a
+      if ($1 == "codex") codex = 1
+    }
+    END {
+      if (codex) print "codex: each plugin update turns the hooks off until you trust them again in /hooks"
+    }'
 }

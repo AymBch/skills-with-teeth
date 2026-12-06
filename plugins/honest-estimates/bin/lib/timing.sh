@@ -8,10 +8,23 @@
 #             while the project has an active task.
 # pending.tsv: project, task, tag, low, high, actual, sessions. Tasks closed
 #             since the last Stop report.
+# hooks.tsv:  host, epoch. When each agent host's hooks last ran, for doctor.
 
 est_active_path() { printf '%s\n' "$(est_state_dir)/active.tsv"; }
 est_ticks_path() { printf '%s\n' "$(est_state_dir)/ticks.tsv"; }
 est_pending_path() { printf '%s\n' "$(est_state_dir)/pending.tsv"; }
+est_hooks_path() { printf '%s\n' "$(est_state_dir)/hooks.tsv"; }
+
+# Note that the hooks of a host (claude, codex, copilot) just ran.
+est_hooks_seen() {
+  local file
+  est_state_init
+  file="$(est_hooks_path)"
+  {
+    [ -f "$file" ] && LC_ALL=C awk -F '\t' -v h="$1" '$1 != h' "$file"
+    printf '%s\t%s\n' "$1" "$(est_now)"
+  } > "$file.tmp.$$" && mv "$file.tmp.$$" "$file"
+}
 
 # Print the active task of a project, or nothing.
 est_active_task() {
@@ -42,15 +55,28 @@ est_start() {
   printf 'started: %s (%s)\n' "$task" "$project"
 }
 
-# est tick <work|idle|end> --session <id>. Cheap and silent: hooks call it on
-# every turn.
+# est tick <work|idle|end> --session <id> [--host <host>]. Cheap and silent:
+# hooks call it on every turn. --host also notes that host's hooks ran.
 est_tick() {
-  local event="${1:-}" session=""
+  local event="${1:-}" session="" host=""
   shift || true
   case "$event" in work|idle|end) ;; *) est_usage ;; esac
-  [ "${1:-}" = --session ] && session="${2:-}"
+  while [ "$#" -ge 2 ]; do
+    case "$1" in
+      --session) session="$2" ;;
+      --host) host="$2" ;;
+      *) est_usage ;;
+    esac
+    shift 2
+  done
+  [ "$#" -eq 0 ] || est_usage
   case "$session" in
     ''|*[!A-Za-z0-9._-]*) est_usage ;;
+  esac
+  case "$host" in
+    '') ;;
+    claude|codex|copilot) est_hooks_seen "$host" ;;
+    *) est_usage ;;
   esac
   [ -f "$(est_active_path)" ] || return 0
   local project

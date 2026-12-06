@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# honest-estimates Stop adapter for Claude Code (ADR 0008). Reads the hook JSON
-# on stdin, in its cwd:
+# honest-estimates Stop adapter for Claude Code and Codex (ADR 0008), whose
+# Stop input and answers are the same. Reads the hook JSON on stdin, in its
+# cwd:
 # 1. Unless Claude is already continuing from a Stop block, pipes the reply
 #    (last_assistant_message) to `est check`. A broken rule blocks the stop
 #    once with est's reason; the agent keeps working, so no idle tick.
@@ -13,6 +14,12 @@
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EST_BIN="$(cd "$HOOK_DIR/../bin" && pwd)/est"
+# The host whose hooks file called this adapter (ADR 0016); Claude Code passes
+# none.
+case "${1:-claude}" in
+  codex|copilot) host="$1" ;;
+  *) host=claude ;;
+esac
 
 # JSON-escape stdin into one line (backslash, quote, control characters).
 json_escape() {
@@ -68,7 +75,7 @@ if ! printf '%s\n' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]
 fi
 
 if [[ -n "$session" ]]; then
-  "$EST_BIN" tick idle --session "$session" >/dev/null 2>&1
+  "$EST_BIN" tick idle --session "$session" --host "$host" >/dev/null 2>&1
 fi
 report="$("$EST_BIN" report --quiet 2>/dev/null | awk 'NF { printf "%s%s", sep, $0; sep = " | " }')"
 if [[ -n "$report" ]]; then
