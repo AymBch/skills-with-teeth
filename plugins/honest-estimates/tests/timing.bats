@@ -101,3 +101,9 @@ entry() {
   run at 1700 start "Sync engine"
   [ "$status" -eq 0 ]
 }
+
+@test "a task started and done within one reply counts the time between them" {
+  at 1000 start "Login screen" >/dev/null
+  at 1600 done "Login screen" >/dev/null
+  entry "Login screen" | grep -q '	10	default, not measured	1	done$'
+}
