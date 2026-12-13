@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+
+# no-homework `hw` CLI dispatcher. All logic lives in bin/lib/.
+
+set -u
+
+HW_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HW_SELF="$HW_BIN_DIR/$(basename "${BASH_SOURCE[0]}")"
+# shellcheck source=plugins/no-homework/bin/lib/common.sh
+source "$HW_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/no-homework/bin/lib/doctor.sh
+source "$HW_BIN_DIR/lib/doctor.sh"
+
+case "${1:-}" in
+  doctor)
+    [ "$#" -eq 1 ] || hw_usage
+    hw_doctor
+    ;;
+  *)
+    hw_usage
+    ;;
+esac
