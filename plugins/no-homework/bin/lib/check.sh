@@ -33,12 +33,14 @@ hw_check() {
       *) hw_usage ;;
     esac
   done
-  # Host, session and transcript are read by later tickets; none needed yet.
-  : "$host" "$session" "$transcript"
+  # Host and session are read by later tickets; none needed yet.
+  : "$host" "$session"
+  local full=""
+  [ -n "$transcript" ] && [ -f "$transcript" ] && full="full"
 
   local reply line tagged_reason="" tagged_line=""
   reply="$(cat)"
-  hw_detect "$reply"
+  hw_detect "$reply" "$full"
   if [ "$HW_DET_STATUS" = "blocked" ]; then
     hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
     hw_check_message "$HW_DET_TRIGGER"
@@ -53,6 +55,8 @@ hw_check() {
   done <<<"$reply"
   if [ -n "$tagged_reason" ]; then
     hw_log_row tagged "$tagged_reason" "" "$tagged_line" || true
+  elif [ "$HW_DET_STATUS" = "unsure" ]; then
+    hw_log_row unsure "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
   else
     hw_log_row clean || true
   fi
