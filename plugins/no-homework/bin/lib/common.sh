@@ -8,6 +8,7 @@ hw_usage() {
 usage: hw doctor     check the state dir and whether another hw is first on PATH
 usage: hw check [--host H] [--session S] [--transcript F]   read a reply on stdin
 usage: hw report     the 7- and 30-day Handoff rate, counts and errors
+usage: hw fail <message>   record an error for the next report (hooks use it)
 USAGE
   exit 2
 }

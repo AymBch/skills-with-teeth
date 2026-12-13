@@ -50,10 +50,20 @@ attempt. Run the step yourself and quote what failed, for example:
 MSG
 }
 
+# hw_check [--host H] [--session S] [--transcript F] [--continuing]: check the
+# reply on stdin. With --session, a turn tally is kept: a block counts, a
+# tagged Handoff counts, and a pass that is not a block ends the turn and
+# prints the end-of-turn line when there is something to say. --continuing
+# means the host says the agent is already continuing from a block: a reply
+# that would be blocked is logged and passes (block once, ADR 0007).
 hw_check() {
-  local host="" session="" transcript=""
+  local host="" session="" transcript="" continuing=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
+      --continuing)
+        continuing="yes"
+        shift
+        ;;
       --host | --session | --transcript)
         [ "$#" -ge 2 ] || hw_usage
         case "$1" in
@@ -66,8 +76,27 @@ hw_check() {
       *) hw_usage ;;
     esac
   done
-  # Host and session are read by later tickets; none needed yet.
-  : "$host" "$session"
+  # The host is not used yet.
+  : "$host"
+  HW_CK_MSG=""
+  HW_CK_HANDED=""
+  local rc=0
+  hw_check_run "$transcript" || rc=$?
+  if [ "$rc" -eq 1 ]; then
+    if [ -z "$continuing" ]; then
+      [ -n "$session" ] && hw_turn_add "$session" blocked
+      printf '%s\n' "$HW_CK_MSG"
+      return 1
+    fi
+  elif [ -n "$HW_CK_HANDED" ] && [ -n "$session" ]; then
+    hw_turn_add "$session" handed "$HW_CK_HANDED"
+  fi
+  [ -n "$session" ] && hw_turn_finish "$session"
+  return 0
+}
+
+hw_check_run() {
+  local transcript="$1"
   local full="" gui=""
   [ -n "$transcript" ] && [ -f "$transcript" ] && full="full"
 
@@ -95,7 +124,7 @@ hw_check() {
   fi
   if [ "$HW_DET_STATUS" = "blocked" ]; then
     hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
-    hw_check_message "$HW_DET_TRIGGER"
+    HW_CK_MSG="$(hw_check_message "$HW_DET_TRIGGER")"
     return 1
   fi
   while IFS= read -r line || [ -n "$line" ]; do
@@ -118,9 +147,10 @@ hw_check() {
   fi
   if [ "$worst" = "noreason" ]; then
     hw_log_row blocked "$tagged_reason" "" "$tagged_line" || true
-    hw_check_noreason "$tagged_line"
+    HW_CK_MSG="$(hw_check_noreason "$tagged_line")"
     return 1
   elif [ -n "$worst" ]; then
+    HW_CK_HANDED="$tagged_reason"
     hw_log_row "$worst" "$tagged_reason" "" "$tagged_line" || true
   elif [ -n "$al_written" ]; then
     hw_log_row suspicious "" "$HW_DET_LABEL" "allowlist written this turn" || true
