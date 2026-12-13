@@ -1,4 +1,12 @@
 {
   "version": 1,
-  "hooks": {}
+  "hooks": {
+    "Stop": [
+      {
+        "type": "command",
+        "bash": "bash \"${PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}/hooks/stop.sh\" copilot",
+        "timeoutSec": 30
+      }
+    ]
+  }
 }

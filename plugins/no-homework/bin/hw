@@ -29,8 +29,11 @@ source "$HW_BIN_DIR/lib/report.sh"
 
 case "${1:-}" in
   doctor)
-    [ "$#" -eq 1 ] || hw_usage
-    hw_doctor
+    case "$#:${2:-}:${3:-}" in
+      1::) hw_doctor ;;
+      3:--host:claude | 3:--host:codex | 3:--host:copilot) hw_doctor "$3" ;;
+      *) hw_usage ;;
+    esac
     ;;
   report)
     [ "$#" -eq 1 ] || hw_usage

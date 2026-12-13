@@ -87,3 +87,28 @@ teardown() {
   teardown_state_dir
   [ ! -e "$dir" ]
 }
+
+@test "hw doctor reports hooks for each host" {
+  local h
+  for h in claude codex copilot; do
+    run "$HW" doctor --host "$h"
+    [ "$status" -eq 0 ]
+    grep -Fx "hooks ($h): present, runs stop.sh" <<< "$output"
+  done
+  local fake="$XDG_STATE_HOME/plugin"
+  mkdir -p "$fake"
+  cp -R "$(dirname "$HW")/../bin" "$fake/bin"
+  mkdir -p "$fake/hooks"
+  run "$fake/bin/hw" doctor --host codex
+  [ "$status" -eq 0 ]
+  grep -Fx "hooks (codex): missing" <<< "$output"
+  printf '{"hooks":{}}\n' > "$fake/hooks/codex.json"
+  run "$fake/bin/hw" doctor --host codex
+  grep -Fx "hooks (codex): missing, does not name stop.sh" <<< "$output"
+}
+
+@test "hw doctor rejects an unknown host" {
+  run --separate-stderr "$HW" doctor --host bogus
+  [ "$status" -eq 2 ]
+  [[ "$stderr" == *"usage"* ]] || false
+}
