@@ -23,12 +23,14 @@ hw_tag_line() {
   return 1
 }
 
-# hw_reason_check <reason> <line> [fenced]: run the check for the tag's reason
+# hw_reason_check <reason> <line> [fenced] [full]: run the check for the tag's reason
 # on the tag line, and set HW_RC_STATUS to tagged, suspicious or noreason.
-# `fenced` is "fenced" when a fenced block follows the line. ADR 0019.
+# `fenced` is "fenced" when a fenced block follows the line. `full` is "full"
+# when a transcript was read: a no-access quote must then appear in a tool
+# result, else it is suspicious. ADR 0019.
 # shellcheck disable=SC2034 # HW_RC_STATUS is the result, read by check.sh
 hw_reason_check() {
-  local reason="$1" line="$2" fenced="${3:-}" low step
+  local reason="$1" line="$2" fenced="${3:-}" full="${4:-}" low step quote
   # shellcheck disable=SC2016 # backticks are literal regex characters
   local quoted='(fails|failed|error).*(`[^`]+`|"[^"]+")'
   low="$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')"
@@ -46,6 +48,10 @@ hw_reason_check() {
       if grep -Eq '(fails|failed|error)[^:`"]*:[[:space:]]*[^[:space:]]' <<<"$low" ||
         [[ "$low" =~ $quoted ]]; then
         HW_RC_STATUS="tagged"
+        if [ "$full" = "full" ]; then
+          quote="$(hw_reason_quote "$step")"
+          hw_tr_result_has "$quote" || HW_RC_STATUS="suspicious"
+        fi
       fi
       ;;
     your-choice)
@@ -57,4 +63,17 @@ hw_reason_check() {
       fi
       ;;
   esac
+}
+
+# hw_reason_quote <lowercased step>: print the quoted error: the text after the
+# colon, else the first backtick or double-quoted text.
+hw_reason_quote() {
+  local s="$1" re_colon='(fails|failed|error)[^:`"]*:[[:space:]]*(.*[^[:space:]])'
+  local bt='`' re_q
+  re_q="($bt([^$bt]+)$bt|\"([^\"]+)\")"
+  if [[ "$s" =~ $re_colon ]]; then
+    printf '%s' "${BASH_REMATCH[2]}"
+  elif [[ "$s" =~ $re_q ]]; then
+    printf '%s' "${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
+  fi
 }

@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"Install the dependencies"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_e1","name":"Bash","input":{"command":"npm install"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_e1","content":"npm ERR! code EACCES\nnpm ERR! syscall mkdir"}]}}
+{"type":"user","message":{"role":"user","content":"Okay, what now?"}}

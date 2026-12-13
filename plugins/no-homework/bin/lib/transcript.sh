@@ -54,6 +54,7 @@ hw_tr_prompt_of() {
 # (this turn's tool names, one per line), HW_TR_INPUTS (this turn's tool_use
 # entries, raw, one per line) and HW_TR_RESULTS (this turn's tool_result
 # entries, raw, one per line). This turn is everything after the last prompt.
+# HW_TR_ALL_TOOLS and HW_TR_ALL_RESULTS hold the same for the whole session.
 hw_tr_read() {
   local path="$1" line name rest
   local re_use='"type":"tool_use","id":"[^"]*","name":"([^"]*)"(.*)'
@@ -61,6 +62,8 @@ hw_tr_read() {
   HW_TR_TOOLS=""
   HW_TR_INPUTS=""
   HW_TR_RESULTS=""
+  HW_TR_ALL_TOOLS=""
+  HW_TR_ALL_RESULTS=""
   { [ -n "$path" ] && [ -f "$path" ] && [ -r "$path" ]; } || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     hw_tr_prompt_of "$line"
@@ -74,6 +77,7 @@ hw_tr_read() {
     case "$line" in
       *'"type":"tool_result"'*)
         HW_TR_RESULTS="${HW_TR_RESULTS:+$HW_TR_RESULTS$'\n'}$line"
+        HW_TR_ALL_RESULTS="${HW_TR_ALL_RESULTS:+$HW_TR_ALL_RESULTS$'\n'}$line"
         ;;
       *'"type":"tool_use"'*)
         HW_TR_INPUTS="${HW_TR_INPUTS:+$HW_TR_INPUTS$'\n'}$line"
@@ -82,6 +86,7 @@ hw_tr_read() {
           name="${BASH_REMATCH[1]}"
           rest="${BASH_REMATCH[2]}"
           HW_TR_TOOLS="${HW_TR_TOOLS:+$HW_TR_TOOLS$'\n'}$name"
+          HW_TR_ALL_TOOLS="${HW_TR_ALL_TOOLS:+$HW_TR_ALL_TOOLS$'\n'}$name"
         done
         ;;
     esac
@@ -105,4 +110,22 @@ hw_tr_exempt_trigger() {
     esac
   done
   return 0
+}
+
+# hw_tr_gui_used: succeeds when a browser or GUI tool was used this session
+# (tool name matching browser, chrome, computer, playwright, screenshot).
+hw_tr_gui_used() {
+  local lower
+  lower="$(printf '%s' "$HW_TR_ALL_TOOLS" | tr '[:upper:]' '[:lower:]')"
+  case "$lower" in
+    *browser* | *chrome* | *computer* | *playwright* | *screenshot*) return 0 ;;
+  esac
+  return 1
+}
+
+# hw_tr_result_has <text>: succeeds when the text appears, case-insensitively,
+# in a tool result anywhere in the session.
+hw_tr_result_has() {
+  [ -n "$1" ] || return 1
+  printf '%s' "$HW_TR_ALL_RESULTS" | grep -qiF -- "$1"
 }
