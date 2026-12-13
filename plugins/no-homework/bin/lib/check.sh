@@ -68,7 +68,7 @@ hw_check() {
   done
   # Host and session are read by later tickets; none needed yet.
   : "$host" "$session"
-  local full=""
+  local full="" gui=""
   [ -n "$transcript" ] && [ -f "$transcript" ] && full="full"
 
   local reply line tagged_reason="" tagged_line="" pending="" pending_reason="" worst=""
@@ -82,7 +82,8 @@ hw_check() {
       return 0
     fi
   fi
-  hw_detect "$reply" "$full"
+  [ -n "$full" ] && hw_tr_gui_used && gui="gui"
+  hw_detect "$reply" "$full" "$gui"
   if [ "$HW_DET_STATUS" = "blocked" ]; then
     hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
     hw_check_message "$HW_DET_TRIGGER"
@@ -91,8 +92,8 @@ hw_check() {
   while IFS= read -r line || [ -n "$line" ]; do
     if [ -n "$pending" ]; then
       case "$line" in
-        *\`\`\`*) hw_reason_check "$pending_reason" "$pending" fenced ;;
-        *) hw_reason_check "$pending_reason" "$pending" ;;
+        *\`\`\`*) hw_reason_check "$pending_reason" "$pending" fenced "$full" ;;
+        *) hw_reason_check "$pending_reason" "$pending" "" "$full" ;;
       esac
       hw_check_merge "$pending_reason" "$pending"
       pending=""
@@ -103,7 +104,7 @@ hw_check() {
     fi
   done <<<"$reply"
   if [ -n "$pending" ]; then
-    hw_reason_check "$pending_reason" "$pending"
+    hw_reason_check "$pending_reason" "$pending" "" "$full"
     hw_check_merge "$pending_reason" "$pending"
   fi
   if [ "$worst" = "noreason" ]; then

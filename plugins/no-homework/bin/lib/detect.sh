@@ -7,8 +7,8 @@
 #   HW_DET_LABEL    pattern label ("" when clean)
 #   HW_DET_TRIGGER  the offending line ("" when clean)
 # A second argument "full" (a transcript is present) adds the wider shell-handoff
-# phrases. A blocked line wins over an unsure one anywhere in the reply.
-# Ticket 06 extends this file only.
+# phrases. A third argument "gui" (the transcript shows a browser or GUI tool used
+# this session) makes a gui-step line blocked, not unsure (ADR 0018). A blocked line wins over an unsure one anywhere in the reply.
 
 # Lines that are never a Handoff, whatever they contain.
 hw_detect_never() {
@@ -75,7 +75,7 @@ hw_detect_unsure() {
 
 # shellcheck disable=SC2034 # HW_DET_* are the result, read by check.sh
 hw_detect() {
-  local reply="$1" full="${2:-}" ulabel="" utrigger=""
+  local reply="$1" full="${2:-}" gui="${3:-}" ulabel="" utrigger=""
   local -a lines
   local i=0 n=0 line lower trimmed next fence=0
   HW_DET_STATUS="clean"
@@ -119,6 +119,12 @@ hw_detect() {
     fi
     if [ -z "$label" ]; then
       if [ -z "$ulabel" ] && ! hw_detect_inline "$trimmed" && u="$(hw_detect_unsure "$lower")"; then
+        if [ "$u" = "gui-step" ] && [ "$gui" = "gui" ]; then
+          HW_DET_STATUS="blocked"
+          HW_DET_LABEL="$u"
+          HW_DET_TRIGGER="$trimmed"
+          return 0
+        fi
         ulabel="$u"
         utrigger="$trimmed"
       fi
