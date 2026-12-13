@@ -68,7 +68,7 @@ last_field() {
   [ "$status" -eq 0 ]
   [ "$(last_field 3)" = "tagged" ]
   [ "$(last_field 4)" = "no-access" ]
-  run "$HW" check <<< $'Steps:\n  - [you · no-access] now run `npm install` (EACCES)'
+  run "$HW" check <<< $'Steps:\n  - [you · no-access] now run `npm install`, it fails with error: EACCES'
   [ "$status" -eq 0 ]
   [ "$(last_field 3)" = "tagged" ]
 }

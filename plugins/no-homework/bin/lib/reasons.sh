@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Tag parser and reason gate for the no-homework `hw` CLI. Sourced by bin/hw.
-# The per-reason checks land in ticket 04, in this file only.
+# The per-reason checks are in hw_reason_check.
 
 HW_REASONS="needs-approval needs-credentials no-access your-choice"
 
@@ -21,4 +21,40 @@ hw_tag_line() {
     fi
   done
   return 1
+}
+
+# hw_reason_check <reason> <line> [fenced]: run the check for the tag's reason
+# on the tag line, and set HW_RC_STATUS to tagged, suspicious or noreason.
+# `fenced` is "fenced" when a fenced block follows the line. ADR 0019.
+# shellcheck disable=SC2034 # HW_RC_STATUS is the result, read by check.sh
+hw_reason_check() {
+  local reason="$1" line="$2" fenced="${3:-}" low step
+  # shellcheck disable=SC2016 # backticks are literal regex characters
+  local quoted='(fails|failed|error).*(`[^`]+`|"[^"]+")'
+  low="$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')"
+  step="$(printf '%s' "$low" | sed -E 's/^[^]]*\][[:space:]]*//')"
+  HW_RC_STATUS="suspicious"
+  case "$reason" in
+    needs-approval)
+      grep -Eq '(deploy|push|publish|delete|drop|migrate|send|pay|merge to main|force|production)' <<<"$low" && HW_RC_STATUS="tagged"
+      ;;
+    needs-credentials)
+      grep -Eq '(password|token|api key|login|sign-in|2fa|otp)' <<<"$low" && HW_RC_STATUS="tagged"
+      ;;
+    no-access)
+      HW_RC_STATUS="noreason"
+      if grep -Eq '(fails|failed|error)[^:`"]*:[[:space:]]*[^[:space:]]' <<<"$low" ||
+        [[ "$low" =~ $quoted ]]; then
+        HW_RC_STATUS="tagged"
+      fi
+      ;;
+    your-choice)
+      HW_RC_STATUS="tagged"
+      if [ -n "$fenced" ] || [[ "$step" == *'```'* ]] || [[ "$step" == '`'* ]] ||
+        [[ "$step" == '$ '* ]] ||
+        grep -Eq '^(npm|npx|git|make|brew|sudo|cd|docker|pip|bash|sh|curl|yarn|cargo|go|flutter|dart) ' <<<"$step"; then
+        HW_RC_STATUS="suspicious"
+      fi
+      ;;
+  esac
 }
