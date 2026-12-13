@@ -17,6 +17,39 @@ Fix it one of two ways:
 MSG
 }
 
+# hw_check_rank <status>: 3 no reason, 2 suspicious, 1 tagged, 0 none.
+hw_check_rank() {
+  case "$1" in
+    noreason) echo 3 ;;
+    suspicious) echo 2 ;;
+    tagged) echo 1 ;;
+    *) echo 0 ;;
+  esac
+}
+
+# hw_check_merge <reason> <line>: keep the worst HW_RC_STATUS seen so far in
+# worst, with its reason and line in tagged_reason, tagged_line (the caller's
+# locals). Worst wins: blocked over suspicious over tagged.
+hw_check_merge() {
+  if [ "$(hw_check_rank "$HW_RC_STATUS")" -gt "$(hw_check_rank "$worst")" ]; then
+    worst="$HW_RC_STATUS"
+    tagged_reason="$1"
+    tagged_line="$2"
+  fi
+}
+
+hw_check_noreason() {
+  cat <<MSG
+This reply tags a step with no reason:
+
+  $1
+
+The no-access tag counts as no reason until it quotes the error from a real
+attempt. Run the step yourself and quote what failed, for example:
+  [you · no-access] npm install fails here: EACCES
+MSG
+}
+
 hw_check() {
   local host="" session="" transcript=""
   while [ "$#" -gt 0 ]; do
@@ -38,7 +71,7 @@ hw_check() {
   local full=""
   [ -n "$transcript" ] && [ -f "$transcript" ] && full="full"
 
-  local reply line tagged_reason="" tagged_line=""
+  local reply line tagged_reason="" tagged_line="" pending="" pending_reason="" worst=""
   reply="$(cat)"
   hw_detect "$reply" "$full"
   if [ "$HW_DET_STATUS" = "blocked" ]; then
@@ -47,14 +80,29 @@ hw_check() {
     return 1
   fi
   while IFS= read -r line || [ -n "$line" ]; do
+    if [ -n "$pending" ]; then
+      case "$line" in
+        *\`\`\`*) hw_reason_check "$pending_reason" "$pending" fenced ;;
+        *) hw_reason_check "$pending_reason" "$pending" ;;
+      esac
+      hw_check_merge "$pending_reason" "$pending"
+      pending=""
+    fi
     if hw_tag_line "$line"; then
-      tagged_reason="$HW_TAG_REASON"
-      tagged_line="$line"
-      break
+      pending="$line"
+      pending_reason="$HW_TAG_REASON"
     fi
   done <<<"$reply"
-  if [ -n "$tagged_reason" ]; then
-    hw_log_row tagged "$tagged_reason" "" "$tagged_line" || true
+  if [ -n "$pending" ]; then
+    hw_reason_check "$pending_reason" "$pending"
+    hw_check_merge "$pending_reason" "$pending"
+  fi
+  if [ "$worst" = "noreason" ]; then
+    hw_log_row blocked "$tagged_reason" "" "$tagged_line" || true
+    hw_check_noreason "$tagged_line"
+    return 1
+  elif [ -n "$worst" ]; then
+    hw_log_row "$worst" "$tagged_reason" "" "$tagged_line" || true
   elif [ "$HW_DET_STATUS" = "unsure" ]; then
     hw_log_row unsure "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
   else
