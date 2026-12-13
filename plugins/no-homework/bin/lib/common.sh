@@ -6,6 +6,7 @@
 hw_usage() {
   cat >&2 <<'USAGE'
 usage: hw doctor     check the state dir and whether another hw is first on PATH
+usage: hw check [--host H] [--session S] [--transcript F]   read a reply on stdin
 USAGE
   exit 2
 }
