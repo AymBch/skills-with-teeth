@@ -21,7 +21,7 @@ teardown() {
 # The command copilot.json runs for Stop, as Copilot's shell would see it.
 copilot_command() {
   awk '/"Stop"/ { f = 1; next } f && /"bash":/ { print; exit }' "$PLUGIN/hooks/copilot.json" |
-    sed 's/.*"bash": "\(.*\)", "timeoutSec".*/\1/; s/\\"/"/g'
+    sed 's/.*"bash": "\(.*\)",\{0,1\}$/\1/; s/\\"/"/g'
 }
 
 # copilot_stop <active> <transcript>: Copilot Stop JSON through copilot.json.
