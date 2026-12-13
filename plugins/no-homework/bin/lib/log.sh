@@ -27,12 +27,28 @@ hw_log_row() {
   local file dir
   file="$(hw_log_path)"
   dir="$(dirname "$file")"
-  mkdir -p "$dir" || return 1
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
+  local row
+  row="$(printf '%s\t%s\t%s\t%s\t%s\t%s' \
     "$(hw_log_date "$(hw_now)")" \
     "$(hw_log_field "$(basename "$PWD")")" \
     "$status" \
     "$(hw_log_field "$reason")" \
     "$(hw_log_field "$label")" \
-    "$(hw_log_field "$trigger" 80)" >>"$file"
+    "$(hw_log_field "$trigger" 80)")"
+  if ! { mkdir -p "$dir" && printf '%s\n' "$row" >>"$file"; } 2>/dev/null; then
+    hw_log_error "cannot write the Handoff log"
+    return 1
+  fi
+}
+
+# Record an error for the next `hw report`: date and message in the errors
+# file. Never fails and never prints: if even this cannot be written, drop it.
+hw_log_error() {
+  local file
+  file="$(hw_errors_path)"
+  {
+    mkdir -p "$(dirname "$file")" &&
+      printf '%s\t%s\n' "$(hw_log_date "$(hw_now)")" "$(hw_log_field "$1" 200)" >>"$file"
+  } 2>/dev/null || true
+  return 0
 }
