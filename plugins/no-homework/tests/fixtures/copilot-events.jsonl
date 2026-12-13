@@ -1,0 +1,6 @@
+{"type":"user.message","data":{"content":"first"}}
+{"type":"assistant.message","data":{"content":"Earlier answer.","phase":"final_answer"}}
+{"type":"assistant.turn_end","data":{"turnId":"0"}}
+{"type":"user.message","data":{"content":"do it"}}
+{"type":"assistant.message","data":{"content":"Done editing. Now run `npm test` and tell me the output.","phase":"final_answer"}}
+{"type":"assistant.turn_end","data":{"turnId":"1"}}

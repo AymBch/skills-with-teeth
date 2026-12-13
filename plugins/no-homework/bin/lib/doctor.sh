@@ -48,7 +48,26 @@ hw_state_writable() {
   fi
 }
 
-# Print the doctor report: bash version, Handoff log, state dir, PATH clash.
+# hw_hooks_line HOST: print whether the plugin's hooks file for HOST exists
+# and names stop.sh.
+hw_hooks_line() {
+  local host="$1" file
+  case "$host" in
+    claude) file="hooks.json" ;;
+    *) file="$host.json" ;;
+  esac
+  file="$HW_BIN_DIR/../hooks/$file"
+  if [ ! -f "$file" ]; then
+    printf 'hooks (%s): missing\n' "$host"
+  elif grep -q 'stop\.sh' "$file"; then
+    printf 'hooks (%s): present, runs stop.sh\n' "$host"
+  else
+    printf 'hooks (%s): missing, does not name stop.sh\n' "$host"
+  fi
+}
+
+# Print the doctor report: bash version, Handoff log, state dir, PATH clash,
+# and with a host (claude, codex or copilot) its hooks file.
 hw_doctor() {
   local first first_real self_real
   printf 'bash: %s\n' "${BASH_VERSION:-}"
@@ -63,4 +82,5 @@ hw_doctor() {
       printf 'this hw: %s\n' "$HW_SELF"
     fi
   fi
+  if [ -n "${1:-}" ]; then hw_hooks_line "$1"; fi
 }

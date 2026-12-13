@@ -5,7 +5,7 @@
 # Print usage and exit with status 2.
 hw_usage() {
   cat >&2 <<'USAGE'
-usage: hw doctor     check the state dir and whether another hw is first on PATH
+usage: hw doctor [--host claude|codex|copilot]   check the state dir, PATH and the host's hooks
 usage: hw check [--host H] [--session S] [--transcript F]   read a reply on stdin
 usage: hw report     the 7- and 30-day Handoff rate, counts and errors
 usage: hw fail <message>   record an error for the next report (hooks use it)

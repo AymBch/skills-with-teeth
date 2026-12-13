@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 
-# no-homework Stop adapter for Claude Code (ADR 0008): it only translates the
-# hook JSON into `hw check` and the answer back. Reads the Stop JSON on stdin:
+# no-homework Stop adapter for Claude Code, Codex and Copilot CLI (ADR 0008):
+# it only translates the hook JSON into `hw check` and the answer back. Reads
+# the Stop JSON on stdin; the host comes from the first argument (ADR 0016):
 # 1. Pipes last_assistant_message to `hw check`, with the session and the
 #    transcript path. A reply that hands a step to the user is blocked once
-#    with hw's message. When the host says the agent is already continuing
+#    with hw's message. Copilot CLI sends no reply text, so its reply is the
+#    last final answer in its transcript. Only Claude Code passes the
+#    transcript to hw: the Codex and Copilot formats are not verified or are
+#    not Claude Code's, so those hosts get plain rules. When the host says the agent is already continuing
 #    from a block (stop_hook_active), the reply passes (--continuing).
 # 2. A pass with something to say (a Handoff or a block this turn) prints hw's
 #    end-of-turn line as one systemMessage.
@@ -14,6 +18,11 @@
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HW_BIN="$(cd "$HOOK_DIR/../bin" && pwd)/hw"
+# The host whose hooks file called this adapter; Claude Code passes none.
+case "${1:-claude}" in
+  codex|copilot) host="$1" ;;
+  *) host=claude ;;
+esac
 
 # JSON-escape stdin into one line (backslash, quote, control characters).
 json_escape() {
@@ -49,6 +58,29 @@ json_string() {
     }'
 }
 
+# Print the reply of this turn from Copilot CLI's transcript (JSONL) at
+# transcript_path: the content of the last assistant.message after the last
+# user.message, when it is a final answer and its turn has ended
+# (docs/hosts/copilot.md). Copilot writes these lines just after this hook
+# starts, so wait up to 3 s for them. When the format changes this prints
+# nothing and the check is skipped.
+copilot_reply() {
+  local line tries=0
+  [[ -f "$transcript" ]] || return 3
+  while :; do
+    line="$(awk '
+      /^\{"type":"user\.message"/ { reply = ""; ended = 0 }
+      /^\{"type":"assistant\.message"/ { reply = index($0, "\"phase\":\"final_answer\"") ? $0 : ""; ended = 0 }
+      /^\{"type":"assistant\.turn_end"/ { ended = 1 }
+      END { if (ended && reply != "") print reply }' "$transcript")"
+    [[ -n "$line" ]] && break
+    tries=$((tries + 1))
+    [[ "$tries" -lt 30 ]] || return 3
+    sleep 0.1
+  done
+  printf '%s\n' "$line" | json_string content
+}
+
 input="$(cat)"
 case "$input" in
   "{"*) ;;
@@ -59,11 +91,13 @@ cwd="$(printf '%s\n' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"
 transcript="$(printf '%s\n' "$input" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p' | head -n 1)"
 if [[ -n "$cwd" && -d "$cwd" ]]; then cd "$cwd" 2>/dev/null || exit 0; fi
 
-reply="$(printf '%s\n' "$input" | json_string last_assistant_message)" || exit 0
+if ! reply="$(printf '%s\n' "$input" | json_string last_assistant_message)"; then
+  if [[ "$host" == copilot ]]; then reply="$(copilot_reply)" || exit 0; else exit 0; fi
+fi
 
-args=(check --host claude)
+args=(check --host "$host")
 [[ -n "$session" ]] && args+=(--session "$session")
-[[ -n "$transcript" ]] && args+=(--transcript "$transcript")
+[[ "$host" == claude && -n "$transcript" ]] && args+=(--transcript "$transcript")
 if printf '%s\n' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
   args+=(--continuing)
 fi
