@@ -8,6 +8,14 @@ HW_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HW_SELF="$HW_BIN_DIR/$(basename "${BASH_SOURCE[0]}")"
 # shellcheck source=plugins/no-homework/bin/lib/common.sh
 source "$HW_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/no-homework/bin/lib/log.sh
+source "$HW_BIN_DIR/lib/log.sh"
+# shellcheck source=plugins/no-homework/bin/lib/reasons.sh
+source "$HW_BIN_DIR/lib/reasons.sh"
+# shellcheck source=plugins/no-homework/bin/lib/detect.sh
+source "$HW_BIN_DIR/lib/detect.sh"
+# shellcheck source=plugins/no-homework/bin/lib/check.sh
+source "$HW_BIN_DIR/lib/check.sh"
 # shellcheck source=plugins/no-homework/bin/lib/doctor.sh
 source "$HW_BIN_DIR/lib/doctor.sh"
 
@@ -15,6 +23,11 @@ case "${1:-}" in
   doctor)
     [ "$#" -eq 1 ] || hw_usage
     hw_doctor
+    ;;
+  check)
+    shift
+    hw_check "$@"
+    exit $?
     ;;
   *)
     hw_usage
