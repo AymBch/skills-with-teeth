@@ -53,15 +53,29 @@ always-mine: npm publish"
   [ "$status" -eq 1 ]
 }
 
-@test "allowlist written this turn is ignored" {
+@test "allowlist written this turn is ignored and logged suspicious" {
   local t="$HW_TEST_STATE_DIR/t.jsonl"
   sed "s|@ALLOWLIST@|$LIST|" "$FIX/claude-transcript-allowlist-write.jsonl" >"$t"
+  # the allowlist is ignored, so the rule still blocks; the row is suspicious
   HW_ALWAYS_MINE="$LIST" run "$HW" check --transcript "$t" <<< "$REPLY"
   [ "$status" -eq 1 ]
-  [ "$(last_field 3)" = "blocked" ]
+  [ "$(last_field 3)" = "suspicious" ]
+  [ "$(last_field 6)" = "allowlist written this turn" ]
   HW_ALWAYS_MINE="$LIST" run "$HW" check --transcript "$t" <<< "All done."
   [ "$status" -eq 0 ]
   [ "$(last_field 3)" = "suspicious" ]
+}
+
+@test "a home-relative spelling of the allowlist path counts as a write" {
+  local home="$HW_TEST_STATE_DIR/home" form t
+  mkdir -p "$home/.config/no-homework"
+  cp "$LIST" "$home/.config/no-homework/always-mine.txt"
+  for form in '~/.config/no-homework/always-mine.txt' '$HOME/.config/no-homework/always-mine.txt' '${XDG_CONFIG_HOME:-$HOME/.config}/no-homework/always-mine.txt'; do
+    t="$HW_TEST_STATE_DIR/t.jsonl"
+    printf '{"type":"user","message":{"role":"user","content":"Set up"}}\n{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"echo npm publish >> %s"}}]}}\n' "$form" >"$t"
+    env -u XDG_CONFIG_HOME -u HW_ALWAYS_MINE HOME="$home" "$HW" check --transcript "$t" <<< "$REPLY" || true
+    [ "$(last_field 3)" = "suspicious" ]
+  done
 }
 
 @test "block message does not mention the file" {

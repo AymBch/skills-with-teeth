@@ -112,3 +112,41 @@ teardown() {
   [ "$status" -eq 2 ]
   [[ "$stderr" == *"usage"* ]] || false
 }
+
+# Run hw doctor --host $2 with HOME set to $1 and the host's config-dir
+# overrides unset.
+doctor_host() {
+  HOME="$1" run env -u CLAUDE_CONFIG_DIR -u CODEX_HOME -u COPILOT_HOME "$HW" doctor --host "$2"
+}
+
+@test "hw doctor --host says plainly when the host config is not found" {
+  local home="$XDG_STATE_HOME/emptyhome" h
+  mkdir -p "$home"
+  for h in claude codex copilot; do
+    doctor_host "$home" "$h"
+    [ "$status" -eq 0 ]
+    grep -Fx "config ($h): not found, cannot verify" <<< "$output"
+  done
+}
+
+@test "hw doctor --host reads the host's own installed config" {
+  local home="$XDG_STATE_HOME/home" settings
+  settings="$home/.claude/settings.json"
+  mkdir -p "$home/.claude" "$home/.codex/plugins/cache/mk/no-homework/0.1.0" "$home/.copilot/installed-plugins/mk/no-homework"
+  printf '{"enabledPlugins":{"no-homework@skills-with-teeth":true}}\n' > "$settings"
+  doctor_host "$home" claude
+  [ "$status" -eq 0 ]
+  grep -Fx "config (claude): plugin enabled in $settings" <<< "$output"
+  printf '{"enabledPlugins":{"no-homework@skills-with-teeth":false}}\n' > "$settings"
+  doctor_host "$home" claude
+  grep -Fx "config (claude): plugin not enabled in $settings" <<< "$output"
+  doctor_host "$home" codex
+  grep -Fx "config (codex): plugin installed at $home/.codex/plugins/cache/mk/no-homework/0.1.0" <<< "$output"
+  grep -F "trust" <<< "$output"
+  doctor_host "$home" copilot
+  grep -Fx "config (copilot): plugin installed at $home/.copilot/installed-plugins/mk/no-homework" <<< "$output"
+  rm -rf "$home/.codex/plugins/cache/mk"
+  doctor_host "$home" codex
+  [ "$status" -eq 0 ]
+  grep -Fx "config (codex): plugin not installed under $home/.codex/plugins" <<< "$output"
+}

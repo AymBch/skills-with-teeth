@@ -35,10 +35,16 @@ hw_al_match() {
 }
 
 # hw_al_written_this_turn: succeeds when a tool call this turn names the
-# allowlist path. Call hw_tr_read first.
+# allowlist: its literal path, or its last two path parts (so `~/.config/...`,
+# `$HOME/.config/...` and `${XDG_CONFIG_HOME:-...}/...` spellings count too).
+# Call hw_tr_read first.
 hw_al_written_this_turn() {
-  local file
+  local file base parent tail
   file="$(hw_al_path)"
   [ -n "$HW_TR_INPUTS" ] || return 1
-  printf '%s' "$HW_TR_INPUTS" | grep -qF -- "$file"
+  printf '%s' "$HW_TR_INPUTS" | grep -qF -- "$file" && return 0
+  base="$(basename "$file")"
+  parent="$(basename "$(dirname "$file")")"
+  tail="$parent/$base"
+  printf '%s' "$HW_TR_INPUTS" | grep -qF -- "$tail"
 }

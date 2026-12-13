@@ -23,6 +23,13 @@ hw_tag_line() {
   return 1
 }
 
+# hw_tag_unknown_line <line>: succeeds when the line is shaped like a tag line
+# but its reason is not one of the four. That counts as no reason (ADR 0019).
+hw_tag_unknown_line() {
+  local re='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*\[you[[:space:]]*·[^]]*\]'
+  [[ "$1" =~ $re ]] && ! hw_tag_line "$1"
+}
+
 # hw_reason_check <reason> <line> [fenced] [full]: run the check for the tag's reason
 # on the tag line, and set HW_RC_STATUS to tagged, suspicious or noreason.
 # `fenced` is "fenced" when a fenced block follows the line. `full` is "full"
@@ -38,14 +45,14 @@ hw_reason_check() {
   HW_RC_STATUS="suspicious"
   case "$reason" in
     needs-approval)
-      grep -Eq '(deploy|push|publish|delete|drop|migrate|send|pay|merge to main|force|production)' <<<"$low" && HW_RC_STATUS="tagged"
+      printf '%s\n' "$low" | grep -Eq '(deploy|push|publish|delete|drop|migrate|send|pay|merge to main|force|production)' && HW_RC_STATUS="tagged"
       ;;
     needs-credentials)
-      grep -Eq '(password|token|api key|login|sign-in|2fa|otp)' <<<"$low" && HW_RC_STATUS="tagged"
+      printf '%s\n' "$low" | grep -Eq '(password|token|api key|login|sign-in|2fa|otp)' && HW_RC_STATUS="tagged"
       ;;
     no-access)
       HW_RC_STATUS="noreason"
-      if grep -Eq '(fails|failed|error)[^:`"]*:[[:space:]]*[^[:space:]]' <<<"$low" ||
+      if printf '%s\n' "$low" | grep -Eq '(fails|failed|error)[^:`"]*:[[:space:]]*[^[:space:]]' ||
         [[ "$low" =~ $quoted ]]; then
         HW_RC_STATUS="tagged"
         if [ "$full" = "full" ]; then
@@ -58,7 +65,7 @@ hw_reason_check() {
       HW_RC_STATUS="tagged"
       if [ -n "$fenced" ] || [[ "$step" == *'```'* ]] || [[ "$step" == '`'* ]] ||
         [[ "$step" == '$ '* ]] ||
-        grep -Eq '^(npm|npx|git|make|brew|sudo|cd|docker|pip|bash|sh|curl|yarn|cargo|go|flutter|dart) ' <<<"$step"; then
+        printf '%s\n' "$step" | grep -Eq '^(npm|npx|git|make|brew|sudo|cd|docker|pip|bash|sh|curl|yarn|cargo|go|flutter|dart) '; then
         HW_RC_STATUS="suspicious"
       fi
       ;;

@@ -4,17 +4,16 @@
 # Sourced by bin/hw.
 
 hw_check_message() {
-  cat <<MSG
-This reply hands a step to the user:
-
-  $1
-
-Fix it one of two ways:
-  1. Run it yourself with your own tools, then report the result.
-  2. If only the user can do it, tag the line with one of four reasons:
-     [you · <reason>] step
-     needs-approval, needs-credentials, no-access (quote the error), your-choice
-MSG
+  printf '%s\n' \
+    "This reply hands a step to the user:" \
+    "" \
+    "  $1" \
+    "" \
+    "Fix it one of two ways:" \
+    "  1. Run it yourself with your own tools, then report the result." \
+    "  2. If only the user can do it, tag the line with one of four reasons:" \
+    "     [you · <reason>] step" \
+    "     needs-approval, needs-credentials, no-access (quote the error), your-choice"
 }
 
 # hw_check_rank <status>: 3 no reason, 2 suspicious, 1 tagged, 0 none.
@@ -39,15 +38,24 @@ hw_check_merge() {
 }
 
 hw_check_noreason() {
-  cat <<MSG
-This reply tags a step with no reason:
-
-  $1
-
-The no-access tag counts as no reason until it quotes the error from a real
-attempt. Run the step yourself and quote what failed, for example:
-  [you · no-access] npm install fails here: EACCES
-MSG
+  if hw_tag_line "$1"; then
+    printf '%s\n' \
+      "This reply tags a step with no reason:" \
+      "" \
+      "  $1" \
+      "" \
+      "The no-access tag counts as no reason until it quotes the error from a real" \
+      "attempt. Run the step yourself and quote what failed, for example:" \
+      "  [you · no-access] npm install fails here: EACCES"
+  else
+    printf '%s\n' \
+      "This reply tags a step with a reason that is not one of the four:" \
+      "" \
+      "  $1" \
+      "" \
+      "Use needs-approval, needs-credentials, no-access (quote the error) or" \
+      "your-choice, or run the step yourself with your own tools."
+  fi
 }
 
 # hw_check [--host H] [--session S] [--transcript F] [--continuing]: check the
@@ -100,7 +108,7 @@ hw_check_run() {
   local full="" gui=""
   [ -n "$transcript" ] && [ -f "$transcript" ] && full="full"
 
-  local reply line tagged_reason="" tagged_line="" pending="" pending_reason="" worst=""
+  local reply line i tagged_reason="" tagged_line="" pending="" pending_reason="" worst=""
   reply="$(cat)"
   if [ -n "$full" ]; then
     local exempt_by
@@ -123,11 +131,19 @@ hw_check_run() {
     fi
   fi
   if [ "$HW_DET_STATUS" = "blocked" ]; then
-    hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
+    if [ -n "$al_written" ]; then
+      # The allowlist was ignored, so the rule blocks as usual; the row says
+      # why it is suspicious (ADR 0019).
+      hw_log_row suspicious "" "$HW_DET_LABEL" "allowlist written this turn" || true
+    else
+      hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
+    fi
     HW_CK_MSG="$(hw_check_message "$HW_DET_TRIGGER")"
     return 1
   fi
-  while IFS= read -r line || [ -n "$line" ]; do
+  hw_split_lines "$reply"
+  for ((i = 0; i < HW_NLINES; i++)); do
+    line="${HW_LINES[i]}"
     if [ -n "$pending" ]; then
       case "$line" in
         *\`\`\`*) hw_reason_check "$pending_reason" "$pending" fenced "$full" ;;
@@ -139,19 +155,30 @@ hw_check_run() {
     if hw_tag_line "$line"; then
       pending="$line"
       pending_reason="$HW_TAG_REASON"
+    elif hw_tag_unknown_line "$line"; then
+      HW_RC_STATUS="noreason"
+      hw_check_merge "" "$line"
     fi
-  done <<<"$reply"
+  done
   if [ -n "$pending" ]; then
     hw_reason_check "$pending_reason" "$pending" "" "$full"
     hw_check_merge "$pending_reason" "$pending"
   fi
   if [ "$worst" = "noreason" ]; then
-    hw_log_row blocked "$tagged_reason" "" "$tagged_line" || true
+    if [ -n "$al_written" ]; then
+      hw_log_row suspicious "$tagged_reason" "" "allowlist written this turn" || true
+    else
+      hw_log_row blocked "$tagged_reason" "" "$tagged_line" || true
+    fi
     HW_CK_MSG="$(hw_check_noreason "$tagged_line")"
     return 1
   elif [ -n "$worst" ]; then
     HW_CK_HANDED="$tagged_reason"
-    hw_log_row "$worst" "$tagged_reason" "" "$tagged_line" || true
+    if [ -n "$al_written" ]; then
+      hw_log_row suspicious "$tagged_reason" "" "allowlist written this turn" || true
+    else
+      hw_log_row "$worst" "$tagged_reason" "" "$tagged_line" || true
+    fi
   elif [ -n "$al_written" ]; then
     hw_log_row suspicious "" "$HW_DET_LABEL" "allowlist written this turn" || true
   elif [ "$HW_DET_STATUS" = "unsure" ]; then

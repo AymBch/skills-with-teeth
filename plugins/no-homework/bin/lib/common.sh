@@ -46,3 +46,22 @@ hw_now() {
     date +%s
   fi
 }
+
+# hw_split_lines <text>: fill HW_LINES (array) and HW_NLINES with the lines of
+# the text. Uses parameter expansion only: a here-string or here-doc needs a
+# temp file on bash 3.2, and a missing one would read as an empty, clean reply.
+# shellcheck disable=SC2034 # reason: HW_LINES and HW_NLINES are the result, read by callers
+hw_split_lines() {
+  local rest="$1" nl=$'\n'
+  HW_LINES=()
+  HW_NLINES=0
+  [ -n "$rest" ] || return 0
+  while :; do
+    HW_LINES[HW_NLINES]="${rest%%"$nl"*}"
+    HW_NLINES=$((HW_NLINES + 1))
+    case "$rest" in
+      *"$nl"*) rest="${rest#*"$nl"}" ;;
+      *) return 0 ;;
+    esac
+  done
+}

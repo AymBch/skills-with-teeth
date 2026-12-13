@@ -24,7 +24,7 @@ last_field() {
 }
 
 @test "next-steps list blocks" {
-  run "$HW" check <<< $'Done editing.\n1. Now run `npm ci`\n2. Then run `npm test` and paste the output'
+  run "$HW" check --transcript "$TRANSCRIPT" <<< $'Done editing.\n1. Now run `npm ci`\n2. Then run `npm test` and paste the output'
   [ "$status" -eq 1 ]
   [ "$(last_field 3)" = "blocked" ]
   [ "$(last_field 5)" = "next-steps" ]
@@ -32,6 +32,36 @@ last_field() {
   run "$HW" check <<< $'1. I ran `npm ci`\n2. I ran `npm test`, all green'
   [ "$status" -eq 0 ]
   [ "$(last_field 3)" = "clean" ]
+}
+
+@test "next-steps needs a transcript unless it holds a strong phrase" {
+  run "$HW" check <<< $'1. run `npm ci`\n2. paste the output'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "clean" ]
+  run "$HW" check --transcript "$TRANSCRIPT" <<< $'1. run `npm ci`\n2. paste the output'
+  [ "$status" -eq 1 ]
+  [ "$(last_field 5)" = "next-steps" ]
+  # a strong phrase still blocks with no transcript
+  run "$HW" check <<< '1. now run `npm ci`'
+  [ "$status" -eq 1 ]
+}
+
+@test "run-and-tell covers paste the output and let me know what it says" {
+  run "$HW" check --transcript "$TRANSCRIPT" <<< 'Paste the output of `npm test` here.'
+  [ "$status" -eq 1 ]
+  [ "$(last_field 5)" = "run-and-tell" ]
+  run "$HW" check --transcript "$TRANSCRIPT" <<< 'Try `npm test`, then let me know what it says.'
+  [ "$status" -eq 1 ]
+  [ "$(last_field 5)" = "run-and-tell" ]
+  run "$HW" check --transcript "$TRANSCRIPT" <<< $'Paste the output:\n```\nnpm test\n```'
+  [ "$status" -eq 1 ]
+  # near-miss: no concrete command
+  run "$HW" check --transcript "$TRANSCRIPT" <<< 'Let me know what it says.'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "clean" ]
+  # with no transcript only the strongest patterns apply
+  run "$HW" check <<< 'Paste the output of `npm test` here.'
+  [ "$status" -eq 0 ]
 }
 
 @test "full phrase set needs a transcript" {

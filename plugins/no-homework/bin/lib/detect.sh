@@ -77,14 +77,15 @@ hw_detect_unsure() {
 hw_detect() {
   local reply="$1" full="${2:-}" gui="${3:-}" ulabel="" utrigger=""
   local -a lines
-  local i=0 n=0 line lower trimmed next fence=0
+  local i=0 n=0 j line lower trimmed next fence=0
   HW_DET_STATUS="clean"
   HW_DET_LABEL=""
   HW_DET_TRIGGER=""
-  while IFS= read -r line || [ -n "$line" ]; do
-    lines[n]="$line"
-    n=$((n + 1))
-  done <<<"$reply"
+  hw_split_lines "$reply"
+  n="$HW_NLINES"
+  for ((j = 0; j < n; j++)); do
+    lines[j]="${HW_LINES[j]}"
+  done
   while [ "$i" -lt "$n" ]; do
     line="${lines[i]}"
     next="${lines[i + 1]:-}"
@@ -101,9 +102,11 @@ hw_detect() {
     lower="$(printf '%s' "$trimmed" | tr '[:upper:]' '[:lower:]')"
     hw_detect_never "$lower" && continue
     local label="" u=""
-    if hw_detect_next_step "$lower"; then
+    if [ "$full" = "full" ] && hw_detect_next_step "$lower"; then
       label="next-steps"
     elif [[ "$lower" =~ run[[:space:]].*[[:space:]]and[[:space:]](tell|let)[[:space:]]me ]]; then
+      label="run-and-tell"
+    elif [ "$full" = "full" ] && { [[ "$lower" == *"paste the output"* ]] || [[ "$lower" == *"let me know what it says"* ]]; }; then
       label="run-and-tell"
     else
       case "$lower" in

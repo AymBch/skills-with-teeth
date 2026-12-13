@@ -81,6 +81,19 @@ last_field() {
   [ "$status" -eq 1 ]
 }
 
+@test "an unknown reason tag counts as no reason with no detector phrase" {
+  run "$HW" check <<< '[you · because] npm install fails'
+  [ "$status" -eq 1 ]
+  [ "$(last_field 3)" = "blocked" ]
+  [[ "$output" == *'[you · because] npm install fails'* ]] || false
+  run "$HW" check <<< $'Steps:\n  - [you · whatever] check the screen'
+  [ "$status" -eq 1 ]
+  # a valid reason is unaffected
+  run "$HW" check <<< '[you · your-choice] pick the colour'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "tagged" ]
+}
+
 @test "questions and you can run are clean" {
   run "$HW" check <<< 'Which database should we use?'
   [ "$status" -eq 0 ]
@@ -111,4 +124,16 @@ last_field() {
   [ "$status" -eq 2 ]
   run "$HW" check --host claude --session s1 --transcript /nonexistent <<< "hi"
   [ "$status" -eq 0 ]
+}
+
+@test "a reply is read without a temp file, so a missing temp dir cannot read as clean" {
+  # bash 3.2 backs a here-string with a temp file; a broken TMPDIR then reads
+  # an empty reply and logs clean. The CLI must not depend on one.
+  TMPDIR="$HW_TEST_STATE_DIR/missing" run "$HW" check <<< 'Now run `npm install` and restart the server.'
+  [ "$status" -eq 1 ]
+  [ "$(last_field 3)" = "blocked" ]
+  TMPDIR="$HW_TEST_STATE_DIR/missing" run "$HW" check <<< '[you · no-access] npm install fails here: EACCES'
+  [ "$(last_field 3)" = "tagged" ]
+  run bash -c "grep -n '<<<' '$(dirname "$HW")'/lib/*.sh"
+  [ "$status" -eq 1 ]
 }
