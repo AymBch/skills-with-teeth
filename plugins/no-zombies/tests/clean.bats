@@ -7,6 +7,9 @@ load helpers
 setup() {
   export XDG_STATE_HOME="$BATS_TEST_TMPDIR/state"
   export NZ_SESSION="clean-session-$$"
+  # The hook wrapper exports this in an agent's shell; the tests that check a
+  # refused Ledger need the strict default, so never inherit it.
+  unset NZ_FAIL_OPEN
   FIX="$BATS_TEST_DIRNAME/fixtures"
   WORK="$BATS_TEST_TMPDIR/work"
   mkdir -p "$WORK"
