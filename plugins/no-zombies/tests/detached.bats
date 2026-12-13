@@ -272,7 +272,9 @@ SHIM
   mkdir -p "$pd/self" "$pd/$decoy"
   # A socket passes the -r check but cannot be opened: the same failure as
   # another user's /proc/<pid>/environ.
-  python3 -I -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$pd/$decoy/environ"
+  # Bind by a relative name from inside the dir: a long absolute path exceeds
+  # the AF_UNIX limit (104 bytes on macOS).
+  (cd "$pd/$decoy" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("environ")')
   NZ_PROC_DIR="$pd" run --separate-stderr "$NZ" run -- echo quiet
   [ "$status" -eq 0 ]
   [ "$output" = "quiet" ]
