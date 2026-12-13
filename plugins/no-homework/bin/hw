@@ -16,6 +16,8 @@ source "$HW_BIN_DIR/lib/reasons.sh"
 source "$HW_BIN_DIR/lib/detect.sh"
 # shellcheck source=plugins/no-homework/bin/lib/transcript.sh
 source "$HW_BIN_DIR/lib/transcript.sh"
+# shellcheck source=plugins/no-homework/bin/lib/allowlist.sh
+source "$HW_BIN_DIR/lib/allowlist.sh"
 # shellcheck source=plugins/no-homework/bin/lib/check.sh
 source "$HW_BIN_DIR/lib/check.sh"
 # shellcheck source=plugins/no-homework/bin/lib/doctor.sh
