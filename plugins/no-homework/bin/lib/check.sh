@@ -73,6 +73,15 @@ hw_check() {
 
   local reply line tagged_reason="" tagged_line="" pending="" pending_reason="" worst=""
   reply="$(cat)"
+  if [ -n "$full" ]; then
+    local exempt_by
+    hw_tr_read "$transcript"
+    exempt_by="$(hw_tr_exempt_trigger)"
+    if [ -n "$exempt_by" ]; then
+      hw_log_row exempt "" "" "$exempt_by" || true
+      return 0
+    fi
+  fi
   hw_detect "$reply" "$full"
   if [ "$HW_DET_STATUS" = "blocked" ]; then
     hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
