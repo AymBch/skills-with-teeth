@@ -14,6 +14,11 @@
       "name": "honest-estimates",
       "source": "./plugins/honest-estimates",
       "description": "Beta: Estimate Agent, Human and Wait time from a measured Track record"
+    },
+    {
+      "name": "no-homework",
+      "source": "./plugins/no-homework",
+      "description": "Beta: Block agent replies that hand the user a step the agent could do itself"
     }
   ]
 }
