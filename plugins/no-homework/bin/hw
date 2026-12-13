@@ -37,6 +37,10 @@ case "${1:-}" in
     hw_report
     exit $?
     ;;
+  fail)
+    [ "$#" -eq 2 ] || hw_usage
+    hw_log_error "$2"
+    ;;
   check)
     shift
     hw_rollup_maybe || true

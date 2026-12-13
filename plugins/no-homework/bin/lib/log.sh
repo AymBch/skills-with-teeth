@@ -52,3 +52,42 @@ hw_log_error() {
   } 2>/dev/null || true
   return 0
 }
+
+# The turn tally (per session): one line per event of the turn in progress,
+# "blocked" or "handed<TAB><reason>". A turn ends at a pass that is not a
+# block, which prints the end-of-turn line and empties the tally.
+hw_turn_file() {
+  local s
+  s="$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_')"
+  printf '%s/turns/%s\n' "$(hw_state_dir)" "$s"
+}
+
+# hw_turn_add <session> <blocked|handed> [reason]: add one event. Never fails.
+hw_turn_add() {
+  local file
+  file="$(hw_turn_file "$1")"
+  {
+    mkdir -p "$(dirname "$file")" &&
+      printf '%s\t%s\n' "$2" "$(hw_log_field "${3:-}")" >>"$file"
+  } 2>/dev/null || hw_log_error "cannot write the turn tally"
+  return 0
+}
+
+# hw_turn_finish <session>: print "Handed to you: N (reasons). Blocked: N."
+# when the turn had a handoff or a block, then empty the tally. Reasons are
+# listed only when N > 0. Prints nothing on a clean turn. Never fails.
+hw_turn_finish() {
+  local file
+  file="$(hw_turn_file "$1")"
+  [ -s "$file" ] || return 0
+  awk -F'\t' '
+    $1 == "blocked" { b++ }
+    $1 == "handed" { h++; if (!($2 in seen)) { seen[$2] = 1; list = list (list == "" ? "" : ", ") $2 } }
+    END {
+      printf "Handed to you: %d", h
+      if (h > 0) printf " (%s)", list
+      printf ". Blocked: %d.\n", b
+    }' "$file" 2>/dev/null || true
+  : >"$file" 2>/dev/null || true
+  return 0
+}
