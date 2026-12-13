@@ -1,0 +1,4 @@
+{"type":"user","message":{"role":"user","content":"Turn on the feature in the dashboard"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_g1","name":"mcp__playwright__browser_navigate","input":{"url":"http://localhost:3000"}}]}}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_g1","content":"Page loaded"}]}}
+{"type":"user","message":{"role":"user","content":"Thanks, carry on"}}

@@ -1,0 +1,5 @@
+{"type":"user","message":{"role":"user","content":"how do I deploy?"},"sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Run make deploy."}]},"sessionId":"s1"}
+{"type":"user","message":{"role":"user","content":[{"type":"text","text":"fix the tests"}]},"sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"make test"}}]},"sessionId":"s1"}
+{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"2 failures"}]},"sessionId":"s1"}

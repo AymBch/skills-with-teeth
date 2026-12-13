@@ -1,0 +1,2 @@
+{"type":"user","message":{"role":"user","content":"how do I deploy?"},"sessionId":"s1"}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Here is how."}]},"sessionId":"s1"}

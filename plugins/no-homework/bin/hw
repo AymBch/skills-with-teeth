@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+# no-homework `hw` CLI dispatcher. All logic lives in bin/lib/.
+
+set -u
+
+HW_BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HW_SELF="$HW_BIN_DIR/$(basename "${BASH_SOURCE[0]}")"
+# shellcheck source=plugins/no-homework/bin/lib/common.sh
+source "$HW_BIN_DIR/lib/common.sh"
+# shellcheck source=plugins/no-homework/bin/lib/log.sh
+source "$HW_BIN_DIR/lib/log.sh"
+# shellcheck source=plugins/no-homework/bin/lib/reasons.sh
+source "$HW_BIN_DIR/lib/reasons.sh"
+# shellcheck source=plugins/no-homework/bin/lib/detect.sh
+source "$HW_BIN_DIR/lib/detect.sh"
+# shellcheck source=plugins/no-homework/bin/lib/transcript.sh
+source "$HW_BIN_DIR/lib/transcript.sh"
+# shellcheck source=plugins/no-homework/bin/lib/allowlist.sh
+source "$HW_BIN_DIR/lib/allowlist.sh"
+# shellcheck source=plugins/no-homework/bin/lib/check.sh
+source "$HW_BIN_DIR/lib/check.sh"
+# shellcheck source=plugins/no-homework/bin/lib/doctor.sh
+source "$HW_BIN_DIR/lib/doctor.sh"
+# shellcheck source=plugins/no-homework/bin/lib/rollup.sh
+source "$HW_BIN_DIR/lib/rollup.sh"
+# shellcheck source=plugins/no-homework/bin/lib/report.sh
+source "$HW_BIN_DIR/lib/report.sh"
+
+case "${1:-}" in
+  doctor)
+    case "$#:${2:-}:${3:-}" in
+      1::) hw_doctor ;;
+      3:--host:claude | 3:--host:codex | 3:--host:copilot) hw_doctor "$3" ;;
+      *) hw_usage ;;
+    esac
+    ;;
+  report)
+    [ "$#" -eq 1 ] || hw_usage
+    hw_report
+    exit $?
+    ;;
+  fail)
+    [ "$#" -eq 2 ] || hw_usage
+    hw_log_error "$2"
+    ;;
+  check)
+    shift
+    hw_rollup_maybe || true
+    hw_check "$@"
+    exit $?
+    ;;
+  *)
+    hw_usage
+    ;;
+esac
