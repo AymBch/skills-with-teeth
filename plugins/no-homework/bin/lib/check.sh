@@ -84,6 +84,15 @@ hw_check() {
   fi
   [ -n "$full" ] && hw_tr_gui_used && gui="gui"
   hw_detect "$reply" "$full" "$gui"
+  local al_written="" al_hit=""
+  [ -n "$full" ] && hw_al_written_this_turn && al_written="yes"
+  if [ "$HW_DET_STATUS" = "blocked" ] && [ -z "$al_written" ]; then
+    al_hit="$(hw_al_match "$HW_DET_TRIGGER")" || al_hit=""
+    if [ -n "$al_hit" ]; then
+      hw_log_row exempt "" "" "$al_hit" || true
+      return 0
+    fi
+  fi
   if [ "$HW_DET_STATUS" = "blocked" ]; then
     hw_log_row blocked "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
     hw_check_message "$HW_DET_TRIGGER"
@@ -113,6 +122,8 @@ hw_check() {
     return 1
   elif [ -n "$worst" ]; then
     hw_log_row "$worst" "$tagged_reason" "" "$tagged_line" || true
+  elif [ -n "$al_written" ]; then
+    hw_log_row suspicious "" "$HW_DET_LABEL" "allowlist written this turn" || true
   elif [ "$HW_DET_STATUS" = "unsure" ]; then
     hw_log_row unsure "" "$HW_DET_LABEL" "$HW_DET_TRIGGER" || true
   else
