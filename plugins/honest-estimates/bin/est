@@ -19,6 +19,8 @@ source "$EST_BIN_DIR/lib/timing.sh"
 source "$EST_BIN_DIR/lib/report.sh"
 # shellcheck source=plugins/honest-estimates/bin/lib/check.sh
 source "$EST_BIN_DIR/lib/check.sh"
+# shellcheck source=plugins/honest-estimates/bin/lib/mode.sh
+source "$EST_BIN_DIR/lib/mode.sh"
 
 case "${1:-}" in
   doctor)
@@ -47,6 +49,10 @@ case "${1:-}" in
   report)
     shift
     est_report "$@"
+    ;;
+  mode)
+    [ "$#" -eq 1 ] || est_usage
+    est_mode
     ;;
   fail)
     shift
