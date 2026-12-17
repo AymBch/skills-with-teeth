@@ -31,6 +31,8 @@ source "$NZ_BIN_DIR/lib/rules.sh"
 source "$NZ_BIN_DIR/lib/worktree.sh"
 # shellcheck source=plugins/no-zombies/bin/lib/sockets.sh
 source "$NZ_BIN_DIR/lib/sockets.sh"
+# shellcheck source=plugins/no-zombies/bin/lib/mode.sh
+source "$NZ_BIN_DIR/lib/mode.sh"
 
 # A hook adapter names its host in NZ_HOST (ADR 0016), so nz doctor can show
 # when each host's hooks last ran.
@@ -82,6 +84,10 @@ case "${1:-}" in
   sweep)
     nz_sweep
     exit $?
+    ;;
+  mode)
+    nz_mode
+    exit 0
     ;;
   fail)
     shift

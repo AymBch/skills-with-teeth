@@ -3,7 +3,8 @@
 # no-zombies Stop adapter for Claude Code, Copilot CLI and Codex (ADR 0008):
 # reads the hook JSON on stdin, runs `nz report --quiet` for its session_id
 # and, when that prints a line, shows it as a systemMessage (Copilot CLI does
-# not show it). Prints nothing when all is clean. Thin on purpose: all logic is in nz.
+# not show it). Prints nothing when all is clean or, on Claude Code, when the
+# session is headless (`nz mode`). Thin on purpose: all logic is in nz.
 # Always exits 0 so a failure never blocks the agent; input that is not JSON
 # is logged with `nz fail`.
 
@@ -17,6 +18,11 @@ case "${1:-claude}" in
 esac
 
 input="$(cat)"
+# A headless Claude Code session (`claude -p`, the Agent SDK) gets no report
+# line: nobody reads it there. Other hosts ignore the mode.
+if [[ "$host" == claude && "$("$NZ_BIN" mode 2>/dev/null)" == headless ]]; then
+  exit 0
+fi
 case "$input" in
   "{"*) ;;
   *) NZ_HOST="$host" "$NZ_BIN" fail "Stop hook ($host) got input that is not JSON" >/dev/null 2>&1; exit 0 ;;
