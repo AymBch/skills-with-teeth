@@ -53,7 +53,7 @@ entry() {
   at 1000 start "Login screen" >/dev/null
   at 1600 tick idle --session s1
   at 2000 done "Login screen" >/dev/null
-  entry "Login screen" | grep -q '	10	default, not measured	1	done$'
+  entry "Login screen" | grep -q '	10	default, not measured	1	done	[a-z]*$'
 }
 
 @test "tick refuses an unknown event or a missing session" {
@@ -71,7 +71,7 @@ entry() {
   run at 9000 done "Login screen"
   [ "$status" -eq 0 ]
   [[ "$output" == *"took 25 min"* ]] || false
-  entry "Login screen" | grep -q '	15	45	25	default, not measured	1	done$'
+  entry "Login screen" | grep -q '	15	45	25	default, not measured	1	done	[a-z]*$'
 }
 
 @test "parallel sessions on one task are merged, not added" {
@@ -81,7 +81,7 @@ entry() {
   at 4600 tick idle --session s1
   at 6400 tick idle --session s2
   at 7000 done "Sync engine" >/dev/null
-  entry "Sync engine" | grep -q '	90	default, not measured	2	done$'
+  entry "Sync engine" | grep -q '	90	default, not measured	2	done	[a-z]*$'
 }
 
 @test "work with no closing tick ends at done; a lone end tick counts nothing" {
@@ -89,7 +89,7 @@ entry() {
   at 100 tick end --session idle-session
   at 600 tick work --session s1
   at 1800 done "Login screen" >/dev/null
-  entry "Login screen" | grep -q '	20	default, not measured	1	done$'
+  entry "Login screen" | grep -q '	20	default, not measured	1	done	[a-z]*$'
 }
 
 @test "done needs the active task and frees the project for the next one" {
@@ -105,5 +105,5 @@ entry() {
 @test "a task started and done within one reply counts the time between them" {
   at 1000 start "Login screen" >/dev/null
   at 1600 done "Login screen" >/dev/null
-  entry "Login screen" | grep -q '	10	default, not measured	1	done$'
+  entry "Login screen" | grep -q '	10	default, not measured	1	done	[a-z]*$'
 }
