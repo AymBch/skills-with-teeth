@@ -23,6 +23,17 @@ mode() { printf '%s\n' "$1" > "$PROBE_DIR/mode"; }
   grep -Eq '^-r[-w]x' "$log"
 }
 
+@test "records the entrypoint value" {
+  run env CLAUDE_CODE_ENTRYPOINT=sdk-cli bash "$PROBE" claude SessionStart <<< '{"session_id":"abc-12345-sess","hook_event_name":"SessionStart"}'
+  [ "$status" -eq 0 ]
+  grep -q '^--- entrypoint$' "$PROBE_DIR/probe.log"
+  grep -qx 'CLAUDE_CODE_ENTRYPOINT=sdk-cli' "$PROBE_DIR/probe.log"
+  # Only that value: no other variable's value reaches the log.
+  run env -u CLAUDE_CODE_ENTRYPOINT SECRET_PROBE_VALUE=hunter2 bash "$PROBE" claude Stop <<< '{"session_id":"s"}'
+  ! grep -q hunter2 "$PROBE_DIR/probe.log"
+  grep -qx 'CLAUDE_CODE_ENTRYPOINT=' "$PROBE_DIR/probe.log"
+}
+
 @test "deny modes answer a shell tool and leave other tools alone" {
   mode deny-claude
   run bash "$PROBE" claude PreToolUse <<< "$BASH_CALL"

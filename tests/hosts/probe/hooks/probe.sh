@@ -52,6 +52,8 @@ ptree() {
   env | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' | sort | tr '\n' ' '
   printf '\n'
   env | grep -E '^(CLAUDE_|COPILOT_|CODEX_)?PLUGIN_(ROOT|DATA)=' | sort
+  printf -- '--- entrypoint\n'
+  printf 'CLAUDE_CODE_ENTRYPOINT=%s\n' "${CLAUDE_CODE_ENTRYPOINT:-}"
   printf -- '--- ptree\n'
   ptree
   printf -- '--- self\n'
