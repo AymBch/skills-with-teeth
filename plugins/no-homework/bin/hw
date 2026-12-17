@@ -26,6 +26,8 @@ source "$HW_BIN_DIR/lib/doctor.sh"
 source "$HW_BIN_DIR/lib/rollup.sh"
 # shellcheck source=plugins/no-homework/bin/lib/report.sh
 source "$HW_BIN_DIR/lib/report.sh"
+# shellcheck source=plugins/no-homework/bin/lib/mode.sh
+source "$HW_BIN_DIR/lib/mode.sh"
 
 case "${1:-}" in
   doctor)
@@ -39,6 +41,10 @@ case "${1:-}" in
     [ "$#" -eq 1 ] || hw_usage
     hw_report
     exit $?
+    ;;
+  mode)
+    [ "$#" -eq 1 ] || hw_usage
+    hw_mode
     ;;
   fail)
     [ "$#" -eq 2 ] || hw_usage

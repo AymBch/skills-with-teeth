@@ -8,6 +8,7 @@ hw_usage() {
 usage: hw doctor [--host claude|codex|copilot]   check the state dir, PATH and the host's hooks
 usage: hw check [--host H] [--session S] [--transcript F]   read a reply on stdin
 usage: hw report     the 7- and 30-day Handoff rate, counts and errors
+usage: hw mode     print headless or interactive (HW_MODE overrides)
 usage: hw fail <message>   record an error for the next report (hooks use it)
 USAGE
   exit 2
