@@ -39,14 +39,16 @@ Total  Agent 15 min to 45 min, Human 3 w to 5 w, Wait 6 w to 10 w
 
 ## When it acts
 
-| Moment | What happens |
-|---|---|
-| You send a message | Hooks note that the agent is working, so time spent waiting for you is not counted. |
+| Moment                   | What happens                                                                                                                                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You send a message       | Hooks note that the agent is working, so time spent waiting for you is not counted.                                                                                                                                                     |
 | The agent ends its reply | The reply is checked. One that estimates in days, weeks or months with no breakdown, or puts those units on an Agent task, is blocked once, naming the line. If `est` itself fails, the reply goes through and the failure is reported. |
-| A task closes | A line at the end of the turn shows the estimate next to the real time: `in range` or `miss`. |
-| Session end | Timing for the session is closed. Parallel sessions count once. |
+| A task closes            | A line at the end of the turn shows the estimate next to the real time: `in range` or `miss`.                                                                                                                                           |
+| Session end              | Timing for the session is closed. Parallel sessions count once.                                                                                                                                                                         |
 
 The agent wraps an Agent task in `est start` and `est done`, and records a Human or Wait task's real time with `est log <task> <duration>`. `est report` shows the Track record and its hit rate.
+
+Headless mode (Claude Code only: `claude -p`, the Agent SDK, CI): no reply is blocked, timing is still measured, and each Track record row is tagged with its mode. `EST_MODE=interactive|headless` overrides the detection.
 
 ## Install
 
