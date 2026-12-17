@@ -12,6 +12,7 @@ usage: est plan                              read tasks (name TAB tag TAB size|r
        est check                             read a reply on stdin; exit 1 if it breaks the estimate rule
        est tick work|idle|end --session <id> [--host claude|codex|copilot] called by hooks only
        est fail <text>                       called by hooks only: log a failure that was let through
+       est mode                              print headless or interactive (EST_MODE overrides)
        est report [--quiet]
        est doctor
 USAGE
