@@ -84,6 +84,7 @@ The Handoff log is one file per user at `~/.local/state/no-homework/handoffs.tsv
 - Codex replies get the plain rules, because Codex hooks do not give a transcript.
 - On Copilot CLI the reply is read from Copilot's own session log, whose format is not documented. If an update changes it, the check stops and replies go through until this plugin catches up.
 - Native Windows is not supported.
+- Headless mode (Claude Code only: `claude -p`, the Agent SDK, CI): a reply that ends in a Handoff passes silently, so a queued job can hand work on. `HW_MODE=interactive|headless` overrides the detection.
 
 ## Changelog
 

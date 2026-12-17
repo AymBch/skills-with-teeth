@@ -16,14 +16,16 @@ no-zombies writes a **Ledger** of what the agent starts, with proof of identity.
 
 ## When it acts
 
-| Moment | What happens |
-|---|---|
+| Moment                    | What happens                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Before each shell command | The command is recorded in the Ledger. The worst patterns are blocked with a safe rewrite: waits that match themselves (`until ! pgrep -f X`), `sleep` over 10 minutes, waiting loops with no time bound. |
-| End of each turn | A one-line report if something needs attention: what is still running, or local sockets running low. Nothing when all is fine. |
-| Session end | The agent's Owned resources are removed. |
-| Session start | The Sweep cleans up after a session that crashed or was killed. |
+| End of each turn          | A one-line report if something needs attention: what is still running, or local sockets running low. Nothing when all is fine.                                                                            |
+| Session end               | The agent's Owned resources are removed.                                                                                                                                                                  |
+| Session start             | The Sweep cleans up after a session that crashed or was killed.                                                                                                                                           |
 
 Only you can allow a blocked pattern, in your home config or with `NZ_ALLOW`. The agent and a cloned repo can't.
+
+Headless mode (Claude Code only: `claude -p`, the Agent SDK, CI): the end-of-turn report is not printed. `NZ_MODE=interactive|headless` overrides the detection.
 
 ## Install
 
@@ -64,11 +66,11 @@ Nothing else to install: bash (the 3.2 that macOS ships is enough) and standard 
 
 The same Leak fixture (a dev server on a port, `sleep 1800` and a background child), next to a Decoy process started outside `nz`:
 
-| | Without no-zombies | With no-zombies |
-|---|---|---|
-| Dev server after the session | still running | gone |
-| `sleep 1800` and background child | still running | gone |
-| Your own Decoy process | running | running |
+|                                   | Without no-zombies | With no-zombies |
+| --------------------------------- | ------------------ | --------------- |
+| Dev server after the session      | still running      | gone            |
+| `sleep 1800` and background child | still running      | gone            |
+| Your own Decoy process            | running            | running         |
 
 A script runs the fixture to make the recording, so it can be rebuilt and can't drift from what the tests prove: [`tests/demo.sh`](tests/demo.sh). See [`docs/demo/`](../../docs/demo/README.md).
 
@@ -76,13 +78,13 @@ A script runs the fixture to make the recording, so it can be rebuilt and can't 
 
 Other tools clean up after the fact by guessing: no parent, no TTY, a familiar name or port. no-zombies records what the agent started, so it knows.
 
-| | zclean | cc-reaper | devclean | orphan-reaper | no-zombies |
-|---|---|---|---|---|---|
-| Cleans up leftovers | yes | yes | yes | yes | yes |
-| Finds them by | guessing | guessing | guessing | guessing | a Ledger written at start |
-| Blocks bad patterns before they run | no | no | no | no | yes |
-| Proves it leaves your own processes alone | no | no | no | no | yes (a Decoy in CI) |
-| Containers and temp dirs | varies | varies | varies | varies | yes |
+|                                           | zclean   | cc-reaper | devclean | orphan-reaper | no-zombies                |
+| ----------------------------------------- | -------- | --------- | -------- | ------------- | ------------------------- |
+| Cleans up leftovers                       | yes      | yes       | yes      | yes           | yes                       |
+| Finds them by                             | guessing | guessing  | guessing | guessing      | a Ledger written at start |
+| Blocks bad patterns before they run       | no       | no        | no       | no            | yes                       |
+| Proves it leaves your own processes alone | no       | no        | no       | no            | yes (a Decoy in CI)       |
+| Containers and temp dirs                  | varies   | varies    | varies   | varies        | yes                       |
 
 This table reflects our reading of each project's README when we wrote it; those tools change, and some do more than the row says. Check them, and open an issue if we got one wrong. Those tools may be a better fit if you want a cleaner for processes you started by hand, or you need Windows.
 
