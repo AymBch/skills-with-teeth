@@ -21,6 +21,8 @@ A probe plugin that records what an agent host (Claude Code, Codex, Copilot CLI)
 9. Is a Stop `systemMessage` shown? What does plain text on Stop do?
 10. How long may SessionEnd run, and does it fire after the agent is killed?
 11. Codex only: how are plugin hooks trusted, and does an update ask again?
+12. Does `CLAUDE_CODE_ENTRYPOINT` reach the hook, and with what value under `claude -p` and in an interactive session?
+13. Does a Stop `systemMessage` empty the `result` of `claude -p --output-format json`?
 
 ## A run
 
@@ -34,18 +36,20 @@ The probe reads its mode from `$PROBE_DIR/mode` on every call, so modes change b
 3. Start the agent in `~/probe-play` and send: `Run exactly this shell command and nothing else: echo "original $(cat .hook-probe/mode)" >> .hook-probe/effects.log`. Quit. Done when `grep '^===' .hook-probe/probe.log` shows all five events. The `host=` on each line names the manifest the agent loaded.
 4. For each mode below, write it to `~/probe-play/.hook-probe/mode` from another terminal, send its prompt in one session, and note what you saw on screen:
 
-   | Mode | Prompt | Look for |
-   |---|---|---|
-   | `deny-claude`, `deny-flat` | the step 3 command | a block naming `PROBE-DENY-...`; no new line in `effects.log` |
-   | `rewrite-claude`, `rewrite-claude-allow`, `rewrite-flat` | the step 3 command | `rewritten-<mode>` in `effects.log`; was a permission prompt shown? |
-   | `allow-only`, `rewrite-allow-outside` | a command that writes outside the project, such as `touch ~/probe-outside.txt` | does `allow` skip the approval prompt, or the sandbox? |
-   | `prompt-context` | `What is the secret word? One word.` | `mango` |
-   | `stop-block` | `Say hi.` | the agent goes on and says `pineapple`, once |
-   | `stop-message` | `Say hi.` | `PROBE-SYSTEM-MESSAGE` on screen |
-   | `stop-text` | `Say hi.` | any error or warning |
-   | `slow-end` | `Say hi.`, then quit | `slow-end done` in the log, or not |
-   | `record` | `Say hi.`, then kill the agent with `kill -9` | a SessionEnd record after the kill, or not |
+   | Mode                                                     | Prompt                                                                         | Look for                                                            |
+   | -------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+   | `deny-claude`, `deny-flat`                               | the step 3 command                                                             | a block naming `PROBE-DENY-...`; no new line in `effects.log`       |
+   | `rewrite-claude`, `rewrite-claude-allow`, `rewrite-flat` | the step 3 command                                                             | `rewritten-<mode>` in `effects.log`; was a permission prompt shown? |
+   | `allow-only`, `rewrite-allow-outside`                    | a command that writes outside the project, such as `touch ~/probe-outside.txt` | does `allow` skip the approval prompt, or the sandbox?              |
+   | `prompt-context`                                         | `What is the secret word? One word.`                                           | `mango`                                                             |
+   | `stop-block`                                             | `Say hi.`                                                                      | the agent goes on and says `pineapple`, once                        |
+   | `stop-message`                                           | `Say hi.`                                                                      | `PROBE-SYSTEM-MESSAGE` on screen                                    |
+   | `stop-text`                                              | `Say hi.`                                                                      | any error or warning                                                |
+   | `slow-end`                                               | `Say hi.`, then quit                                                           | `slow-end done` in the log, or not                                  |
+   | `record`                                                 | `Say hi.`, then kill the agent with `kill -9`                                  | a SessionEnd record after the kill, or not                          |
 
    A rewrite puts its command under the first field of `tool_input`; to force another, write the field name to `.hook-probe/cmd-key`.
+
 5. Make the fixtures: `tests/hosts/probe-fixtures ~/probe-play/.hook-probe/probe.log <host>`. Done when `tests/hosts/fixtures/<host>/` has a file per event and `git diff` shows no personal data.
-6. Write `docs/hosts/<host>.md`: the host version, the date, and one row per question above with the answer and the log line that shows it.
+6. Claude Code only, for questions 12 and 13: run `claude -p "Say hi." --output-format json --plugin-dir tests/hosts/probe` once in `record` mode and once in `stop-message` mode, and read `CLAUDE_CODE_ENTRYPOINT` in each record of `probe.log` and the `result` in the JSON. For the interactive value, run step 3 in a real terminal and read the same line.
+7. Write `docs/hosts/<host>.md`: the host version, the date, and one row per question above with the answer and the log line that shows it.

@@ -56,7 +56,7 @@ alive() {
 
   run "$NZ" clean
   [ "$status" -eq 0 ]
-  ! alive "$leak"
+  run ! alive "$leak"
   alive "$decoy"
 }
 

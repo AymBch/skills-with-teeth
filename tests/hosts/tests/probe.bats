@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # The hook probe and its fixture splitter, fed recorded Claude Code payloads.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   HOSTS="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   PROBE="$HOSTS/probe/hooks/probe.sh"
@@ -30,7 +32,7 @@ mode() { printf '%s\n' "$1" > "$PROBE_DIR/mode"; }
   grep -qx 'CLAUDE_CODE_ENTRYPOINT=sdk-cli' "$PROBE_DIR/probe.log"
   # Only that value: no other variable's value reaches the log.
   run env -u CLAUDE_CODE_ENTRYPOINT SECRET_PROBE_VALUE=hunter2 bash "$PROBE" claude Stop <<< '{"session_id":"s"}'
-  ! grep -q hunter2 "$PROBE_DIR/probe.log"
+  run ! grep -q hunter2 "$PROBE_DIR/probe.log"
   grep -qx 'CLAUDE_CODE_ENTRYPOINT=' "$PROBE_DIR/probe.log"
 }
 
