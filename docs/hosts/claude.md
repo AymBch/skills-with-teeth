@@ -1,0 +1,33 @@
+# Claude Code: what the headless probe found
+
+Recorded on 2026-12-17 with Claude Code 2.1.311 on macOS, using the probe in [`tests/hosts/`](../../tests/hosts/README.md). Every answer comes from a probe log line or the JSON `claude -p` printed. The hook events themselves were recorded on 2026-12-06 (fixtures in `tests/hosts/fixtures/claude/`); this page answers only the two headless questions. Re-run the probe after a Claude Code upgrade; a later version may differ.
+
+## Answers
+
+| #   | Question                                                                            | Answer on Claude Code 2.1.311                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Evidence                                                                                                                                            |
+| --- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12  | Does the entrypoint reach the hook under `claude -p`?                               | Yes. `claude -p "Say hi." --output-format json --plugin-dir tests/hosts/probe`, launched from a parent whose `CLAUDE_CODE_ENTRYPOINT` was `cli`, gave `CLAUDE_CODE_ENTRYPOINT=sdk-cli` to SessionStart, UserPromptSubmit, Stop and SessionEnd alike. Claude Code overwrites the parent's value; it is not inherited. The hook env also carries `CLAUDE_CODE_SESSION_ATTENDED`, `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PROJECT_DIR`. Hook stdin has no interactive or headless field (Stop stdin: `session_id`, `transcript_path`, `cwd`, `prompt_id`, `permission_mode`, `effort`, `hook_event_name`, `stop_hook_active`, `last_assistant_message`, `background_tasks`, `session_crons`). | Probe log, `env` section of each record: `CLAUDE_CODE_ENTRYPOINT=sdk-cli` on SessionStart, UserPromptSubmit, Stop and SessionEnd.                   |
+| 13  | Does the entrypoint reach the hook in an interactive session?                       | Not verified inside a hook. A pseudo-terminal run (`script`) produced no probe records, so no hook saw an interactive value. The only interactive evidence is the environment of a live interactive session, which has `CLAUDE_CODE_ENTRYPOINT=cli`. That shows what the session sets for itself, not what a hook receives. Run README step 3 in a real terminal to close this.                                                                                                                                                                                                                                                                                                     | None from a hook. The `script` run left `probe.log` without records; `cli` was read from the live session's environment.                            |
+| 14  | Does a Stop `systemMessage` empty the `result` of `claude -p --output-format json`? | No, not on 2.1.311. With the probe in `stop-message` mode the JSON `result` was "Hi! What would you like to work on?" and `is_error` was `false`. The kit's earlier note that it does empty the result may be stale on this version. Headless Stop stays silent anyway: it costs nothing and holds on any version.                                                                                                                                                                                                                                                                                                                                                                  | The JSON `claude -p` printed in `stop-message` mode: `result` is the reply, `is_error` is `false`. Stop record in the probe log has the same reply. |
+
+## Entrypoint seen, per run and event
+
+| Run                                  | SessionStart                     | UserPromptSubmit                 | Stop                             | SessionEnd                       |
+| ------------------------------------ | -------------------------------- | -------------------------------- | -------------------------------- | -------------------------------- |
+| `claude -p` (parent had `cli`)       | `CLAUDE_CODE_ENTRYPOINT=sdk-cli` | `CLAUDE_CODE_ENTRYPOINT=sdk-cli` | `CLAUDE_CODE_ENTRYPOINT=sdk-cli` | `CLAUDE_CODE_ENTRYPOINT=sdk-cli` |
+| interactive (not run through a hook) | not verified                     | not verified                     | not verified                     | not verified                     |
+
+Probe log lines, one per event under `claude -p`:
+
+- SessionStart: `CLAUDE_CODE_ENTRYPOINT=sdk-cli`
+- UserPromptSubmit: `CLAUDE_CODE_ENTRYPOINT=sdk-cli`
+- Stop: `CLAUDE_CODE_ENTRYPOINT=sdk-cli`
+- SessionEnd: `CLAUDE_CODE_ENTRYPOINT=sdk-cli`
+
+`sdk-cli` is in the non-interactive set (print mode, TypeScript SDK, Python SDK, GitHub action); `cli` is not.
+
+## What this means for the adapters
+
+- **The entrypoint is the headless signal.** Under `claude -p` a hook sees `sdk-cli`, whatever the parent had. The interactive value `cli` is known only from a live session's own environment, so an adapter that treats `sdk-cli` (and the other non-interactive values) as headless is on firm ground; one that depends on seeing `cli` inside a hook is not yet.
+- **No stdin field says headless.** The env is the only signal.
+- **Keep headless Stop silent.** A `systemMessage` did not empty the result here, but staying quiet is version-proof.
