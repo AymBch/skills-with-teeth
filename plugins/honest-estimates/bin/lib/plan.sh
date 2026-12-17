@@ -112,7 +112,7 @@ est_plan() {
       for (i = 1; i <= n; i++) {
         if (r[i] == "") continue
         split(r[i], f, "\t")
-        print now, p, f[2], f[1], f[3], f[4], f[5], "-", f[6], 0, "open"
+        print now, p, f[2], f[1], f[3], f[4], f[5], "-", f[6], 0, "open", mode
       }
-    }' -v p="$project" -v now="$(est_now)"
+    }' -v p="$project" -v now="$(est_now)" -v mode="$(est_mode)"
 }
