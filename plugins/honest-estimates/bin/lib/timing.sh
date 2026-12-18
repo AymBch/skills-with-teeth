@@ -146,8 +146,8 @@ est_done() {
   entry="$(est_record_find_open "$project" "$task")"
   # shellcheck disable=SC2016  # reason: an awk program, $n are awk fields
   est_record_rewrite '
-    $2 == p && $3 == t && $11 == "open" { $8 = m; $10 = s; $11 = "done" }
-    { print }' -v p="$project" -v t="$task" -v m="$minutes" -v s="$sessions"
+    $2 == p && $3 == t && $11 == "open" { $8 = m; $10 = s; $11 = "done"; $12 = mode }
+    { print }' -v p="$project" -v t="$task" -v m="$minutes" -v s="$sessions" -v mode="$(est_mode)"
 
   est_lock
   est_drop_project "$(est_active_path)" 1 "$project"
@@ -183,8 +183,8 @@ est_log() {
 
   # shellcheck disable=SC2016  # reason: an awk program, $n are awk fields
   est_record_rewrite '
-    $2 == p && $3 == t && $11 == "open" { $8 = m; $9 = src; $10 = "-"; $11 = "done" }
-    { print }' -v p="$project" -v t="$task" -v m="$minutes" -v src="$source"
+    $2 == p && $3 == t && $11 == "open" { $8 = m; $9 = src; $10 = "-"; $11 = "done"; $12 = mode }
+    { print }' -v p="$project" -v t="$task" -v m="$minutes" -v src="$source" -v mode="$(est_mode)"
   est_lock
   printf '%s\t%s\t%s\t%s\t%s\t%s\t-\n' "$project" "$task" "$tag" \
     "$(printf '%s\n' "$entry" | cut -f6)" "$(printf '%s\n' "$entry" | cut -f7)" "$minutes" \

@@ -71,8 +71,8 @@ record() {
   local dir="$XDG_STATE_HOME/honest-estimates"
   [[ "$(ls -ld "$dir")" == drwx------* ]] || false
   [ "$(record | wc -l | tr -d ' ')" -eq 2 ]
-  record | grep -q "^1000000000	demo	Login screen	Agent	S	15	45	-	default, not measured	0	open$"
-  record | grep -q "^1000000000	demo	App store review	Wait	-	1440	4320	-	store guidelines	0	open$"
+  record | grep -q "^1000000000	demo	Login screen	Agent	S	15	45	-	default, not measured	0	open	interactive$"
+  record | grep -q "^1000000000	demo	App store review	Wait	-	1440	4320	-	store guidelines	0	open	interactive$"
 }
 
 @test "planning a task again replaces its open entry" {

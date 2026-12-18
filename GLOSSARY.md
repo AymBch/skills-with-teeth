@@ -51,3 +51,8 @@ _Avoid_: Homework (only the plugin name), to-do, delegation
 
 **Handoff log**: The per-user record of checked replies, one row each, with a status (blocked, tagged, unsure, suspicious, exempt, clean) and the Handoff's reason.
 _Avoid_: Ledger (that is no-zombies), Track record (that is honest-estimates), history
+
+## Modes
+
+**Headless mode**: A Claude Code session with no person in the chat (`claude -p`, an Agent SDK run, the GitHub action), read from the `CLAUDE_CODE_ENTRYPOINT` variable. The plugins never block or speak on Stop in it. Anything unclear counts as interactive.
+_Avoid_: Non-interactive, batch mode, CI mode

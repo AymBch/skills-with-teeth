@@ -11,6 +11,8 @@
 #    (ADR 0007).
 # 2. Runs `est tick idle` (the agent now waits for the user), then
 #    `est report --quiet`, and shows its lines as one systemMessage.
+# On Claude Code in a headless session (`est mode`) step 1 and the report are
+# skipped, so it never blocks and prints nothing, but the idle tick still runs.
 # Prints nothing when there is nothing to say. Always exits 0; input that is
 # not JSON is logged with `est fail`.
 
@@ -91,7 +93,10 @@ session="$(printf '%s\n' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:spac
 cwd="$(printf '%s\n' "$input" | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"\\]*\)".*/\1/p' | head -n 1)"
 if [[ -n "$cwd" && -d "$cwd" ]]; then cd "$cwd" 2>/dev/null || exit 0; fi
 
-if ! printf '%s\n' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
+headless=0
+if [[ "$host" == claude && "$("$EST_BIN" mode 2>/dev/null)" == headless ]]; then headless=1; fi
+
+if [[ "$headless" -eq 0 ]] && ! printf '%s\n' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
   if reply="$(printf '%s\n' "$input" | json_string last_assistant_message)" ||
      { [[ "$host" == copilot ]] && reply="$(copilot_reply)"; }; then
     reason="$(printf '%s\n' "$reply" | "$EST_BIN" check 2>/dev/null)"
@@ -108,6 +113,7 @@ fi
 if [[ -n "$session" ]]; then
   "$EST_BIN" tick idle --session "$session" --host "$host" >/dev/null 2>&1
 fi
+[[ "$headless" -eq 0 ]] || exit 0
 report="$("$EST_BIN" report --quiet 2>/dev/null | awk 'NF { printf "%s%s", sep, $0; sep = " | " }')"
 if [[ -n "$report" ]]; then
   printf '{"systemMessage":"%s"}\n' "$(printf '%s\n' "$report" | json_escape)"

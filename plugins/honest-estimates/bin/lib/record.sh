@@ -2,9 +2,11 @@
 
 # The Track record (ADR 0011, 0014): one tab-separated file per user.
 # Fields: date (epoch), project, task, tag, size, low, high (minutes), actual
-# (minutes or -), source, sessions, state (open, done).
+# (minutes or -), source, sessions, state (open, done), mode (interactive or
+# headless, from `est mode` when the row is written; a row without it, written
+# before the column existed, reads as interactive). Estimates ignore the mode.
 
-EST_RECORD_HEADER='# date	project	task	tag	size	low	high	actual	source	sessions	state'
+EST_RECORD_HEADER='# date	project	task	tag	size	low	high	actual	source	sessions	state	mode'
 
 # Create the state dir (0700) and the Track record if needed. Refuse a dir or
 # file that is not the user's or that others can write, so a forged record

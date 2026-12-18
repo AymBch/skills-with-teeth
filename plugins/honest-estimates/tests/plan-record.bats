@@ -63,7 +63,7 @@ plan_line() {
   run "$EST" log Review 90min
   [ "$status" -eq 0 ]
   [[ "$output" == *"took 1 h 30 m"* ]] || false
-  grep -q '	Review	Human	-	60	60	90	logged	-	done$' "$XDG_STATE_HOME/honest-estimates/record.tsv"
+  grep -q '	Review	Human	-	60	60	90	logged	-	done	[a-z]*$' "$XDG_STATE_HOME/honest-estimates/record.tsv"
   run "$EST" report --quiet
   [ "$output" = "honest-estimates: miss: Review: estimated 1 h, took 1 h 30 m" ]
 }
@@ -72,7 +72,7 @@ plan_line() {
   printf 'Permit\tWait\t6-10 weeks\tcity site\n' | "$EST" plan >/dev/null
   run "$EST" log Permit 8w --source "city letter"
   [ "$status" -eq 0 ]
-  grep -q '	Permit	Wait	-	60480	100800	80640	city letter	-	done$' "$XDG_STATE_HOME/honest-estimates/record.tsv"
+  grep -q '	Permit	Wait	-	60480	100800	80640	city letter	-	done	[a-z]*$' "$XDG_STATE_HOME/honest-estimates/record.tsv"
 }
 
 @test "est log refuses Agent tasks, unknown tasks and bad durations" {
@@ -86,4 +86,51 @@ plan_line() {
   [ "$status" -eq 1 ]
   run "$EST" log Review
   [ "$status" -eq 2 ]
+}
+
+rec() { printf '%s\n' "$XDG_STATE_HOME/honest-estimates/record.tsv"; }
+
+@test "header ends in mode" {
+  run awk -F '\t' 'NR == 1 { print $NF }' "$(rec)"
+  [ "$output" = "mode" ]
+}
+
+@test "new rows carry the mode" {
+  run bash -c "printf 'Plan row\tHuman\t1h\n' | EST_MODE=headless '$EST' plan >/dev/null; grep 'Plan row' '$(rec)' | awk -F '\t' '{ print \$NF }'"
+  [ "$output" = "headless" ]
+  EST_MODE=headless "$EST" log "Plan row" 30min >/dev/null
+  run awk -F '\t' '$3 == "Plan row" { print $11, $NF }' "$(rec)"
+  [ "$output" = "done headless" ]
+  printf 'Other row\tHuman\t1h\n' | EST_MODE=interactive "$EST" plan >/dev/null
+  EST_MODE=interactive "$EST" log "Other row" 30min >/dev/null
+  run awk -F '\t' '$3 == "Other row" { print $11, $NF }' "$(rec)"
+  [ "$output" = "done interactive" ]
+}
+
+@test "old rows read as interactive" {
+  cp "$BATS_TEST_DIRNAME/fixtures/track-record-old.tsv" "$(rec)"
+  run "$EST" report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"old task"* ]] || false
+  run plan_line S
+  [ "$output" = "Agent  10 min to 40 min   New task  (record, 5 tasks)" ]
+  # a rewrite leaves old rows alone and the header gains the column
+  printf 'Seed\tHuman\t1h\n' | "$EST" plan >/dev/null
+  EST_MODE=headless "$EST" log "Seed" 1h >/dev/null
+  run grep -c 'old task.*done$' "$(rec)"
+  [ "$output" = "5" ]
+  run awk -F '\t' 'NR == 1 { print $NF }' "$(rec)"
+  [ "$output" = "mode" ]
+}
+
+@test "mode does not change ranges" {
+  seed demo Agent S 12 10 40 16 14
+  run plan_line S
+  plain="$output"
+  cp "$(rec)" "$BATS_TEST_TMPDIR/before"
+  # the same five rows, now with a mode column of either value, mixed with old rows
+  { head -1 "$BATS_TEST_TMPDIR/before"; grep -v '^#' "$BATS_TEST_TMPDIR/before" | grep 'past task' | awk -F '\t' -v OFS='\t' '{ $12 = (NR % 2 ? "headless" : "interactive"); print }'; } > "$(rec)"
+  run plan_line S
+  [ "$output" = "$plain" ]
+  [ "$output" = "Agent  10 min to 40 min   New task  (record, 5 tasks)" ]
 }

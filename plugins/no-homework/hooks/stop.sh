@@ -12,6 +12,8 @@
 #    from a block (stop_hook_active), the reply passes (--continuing).
 # 2. A pass with something to say (a Handoff or a block this turn) prints hw's
 #    end-of-turn line as one systemMessage.
+# On Claude Code in a headless session (`hw mode`) nothing is checked: the reply
+# passes and nothing is printed, so a queued job can hand work to a later session.
 # Any hw exit other than pass or block, non-JSON input or a missing reply lets
 # the reply through; hw errors are logged with `hw fail` and show in the next
 # `hw report` (ADR 0007). Always exits 0.
@@ -94,6 +96,8 @@ if [[ -n "$cwd" && -d "$cwd" ]]; then cd "$cwd" 2>/dev/null || exit 0; fi
 if ! reply="$(printf '%s\n' "$input" | json_string last_assistant_message)"; then
   if [[ "$host" == copilot ]]; then reply="$(copilot_reply)" || exit 0; else exit 0; fi
 fi
+
+if [[ "$host" == claude && "$("$HW_BIN" mode 2>/dev/null)" == headless ]]; then exit 0; fi
 
 args=(check --host "$host")
 [[ -n "$session" ]] && args+=(--session "$session")
