@@ -9,7 +9,7 @@
 #   3. CLAUDE_CODE_ENTRYPOINT in the non-interactive set is headless:
 #      sdk-cli (print mode), sdk-ts, sdk-py, claude-code-github-action.
 #   4. Anything else, an unset variable or an unknown value, is interactive.
-# Failing open to interactive means a detection error never silences a report.
+# Failing open to interactive means a detection error keeps the plugin's normal behaviour.
 nz_mode() {
   case "${NZ_MODE:-}" in
     interactive|headless) printf '%s\n' "$NZ_MODE"; return 0 ;;
