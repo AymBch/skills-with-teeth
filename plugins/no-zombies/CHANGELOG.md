@@ -1,5 +1,11 @@
 # no-zombies
 
+## 0.3.0
+
+### Minor Changes
+
+- [`9065b13`](https://github.com/AymBch/skills-with-teeth/commit/9065b1309d796a6ca524a1840e7ae2df867774f7) Thanks [@AymBch](https://github.com/AymBch)! - In a headless Claude Code session (`claude -p`, the Agent SDK, CI) the Stop hook prints no end-of-turn report. New `nz mode` prints the detected mode; `NZ_MODE=interactive|headless` overrides it.
+
 ## 0.2.1
 
 ### Patch Changes

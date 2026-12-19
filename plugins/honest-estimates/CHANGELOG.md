@@ -1,5 +1,13 @@
 # honest-estimates
 
+## 0.3.0
+
+### Minor Changes
+
+- [`1c84bec`](https://github.com/AymBch/skills-with-teeth/commit/1c84bec6b8537cb95e09fa370b8cc6979c49f8ce) Thanks [@AymBch](https://github.com/AymBch)! - In a headless Claude Code session (`claude -p`, the Agent SDK, CI) the Stop hook never blocks a reply and prints nothing, but still measures agent time. New `est mode` prints the detected mode; `EST_MODE=interactive|headless` overrides it.
+
+- [`fb8f280`](https://github.com/AymBch/skills-with-teeth/commit/fb8f280184836cab68468f468cf8e61d72206bdf) Thanks [@AymBch](https://github.com/AymBch)! - The Track record gains a last `mode` column (interactive or headless) on every row written from now on. Older rows without it read as interactive, and estimates ignore the mode.
+
 ## 0.2.1
 
 ### Patch Changes

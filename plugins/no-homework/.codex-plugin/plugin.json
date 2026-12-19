@@ -1,6 +1,6 @@
 {
   "name": "no-homework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Beta: Block agent replies that hand the user a step the agent could do itself",
   "author": {
     "name": "skills-with-teeth"
