@@ -96,3 +96,48 @@ session_dir() {
   "$NZ" run -- true
   [ "$(awk -F'\t' '$1 == "tmpdir" { print $2 $3 $4 }' "$LEDGER")" = "---" ]
 }
+
+@test "the dir is kept while a Kept process with an empty Ledger command field runs" {
+  source "$BATS_TEST_DIRNAME/../bin/lib/common.sh"
+  source "$BATS_TEST_DIRNAME/../bin/lib/ledger.sh"
+  source "$BATS_TEST_DIRNAME/../bin/lib/proc.sh"
+  "$NZ" run -- true
+  local dir pid
+  dir="$(session_dir)"
+  [ -d "$dir" ]
+  pid="$( set -m; sleep 600 >/dev/null 2>&1 3>&- & echo $! )"
+  printf '%s\n' "$pid" >> "$NZ_TEST_PID_FILE"
+  nz_ledger_append process "$pid" "$(nz_proc_start_time "$pid")" "$pid" "" "$(date +%s)" "Kept:dev server"
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  [ -d "$dir" ]
+}
+
+# A tmpdir line with an empty start field, as a hand-edited or older Ledger
+# may hold. Prints the session dir it records.
+seed_tmpdir_line_with_empty_field() {
+  source "$BATS_TEST_DIRNAME/../bin/lib/common.sh"
+  source "$BATS_TEST_DIRNAME/../bin/lib/ledger.sh"
+  local dir
+  dir="$(mktemp -d "$TMPDIR/nz-session.XXXXXX")"
+  chmod 0700 "$dir"
+  nz_ledger_append tmpdir - "" - "$dir" "$(date +%s)" Owned
+  printf '%s\n' "$dir"
+}
+
+@test "clean deletes a session dir whose Ledger line has an empty field" {
+  local dir
+  dir="$(seed_tmpdir_line_with_empty_field)"
+  [ -d "$dir" ]
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  [ ! -e "$dir" ]
+}
+
+@test "a wrapped command reuses the session dir whose Ledger line has an empty field" {
+  local dir
+  dir="$(seed_tmpdir_line_with_empty_field)"
+  run "$NZ" run -- bash -c 'printf "%s\n" "$TMPDIR"'
+  [ "$status" -eq 0 ]
+  [ "$output" = "$dir" ]
+}

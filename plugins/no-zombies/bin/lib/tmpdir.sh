@@ -33,7 +33,8 @@ nz_tmpdir_ensure() {
   local line kind path
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind _ _ _ path _ _ <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind _ _ _ path _ _ <<< "${line//$'\t'/$'\037'}"
     [[ "$kind" == "tmpdir" ]] || continue
     path="$(nz_ledger_unescape "$path")"
     if nz_tmpdir_safe_path "$path"; then
@@ -56,7 +57,8 @@ nz_tmpdir_kept_alive() {
   local line kind pid start pgid state
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind pid start pgid _ _ state <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind pid start pgid _ _ state <<< "${line//$'\t'/$'\037'}"
     [[ "$kind" == "process" && "$state" == Kept:* ]] || continue
     [[ "$pid" =~ ^[0-9]+$ && "$pgid" =~ ^[0-9]+$ ]] || continue
     case "$(nz_proc_identity "$pid" "$start" "$pgid")" in
@@ -79,7 +81,8 @@ nz_tmpdir_clean_lines() {
   fi
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind _ _ _ path _ _ <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind _ _ _ path _ _ <<< "${line//$'\t'/$'\037'}"
     if [[ "$kind" != "tmpdir" ]] || (( hold )); then
       printf '%s\n' "$line"
       continue
