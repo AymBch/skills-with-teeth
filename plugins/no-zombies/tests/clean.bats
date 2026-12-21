@@ -225,3 +225,35 @@ wait_for_ledger() {
   [ "$status" -eq 0 ]
   alive "$CANARY"
 }
+
+@test "clean kills an Owned process whose Ledger command field is empty" {
+  local pid
+  pid="$( set -m; sleep 600 >/dev/null 2>&1 3>&- & echo $! )"
+  echo "$pid" > "$WORK/empty-cmd.pid"
+  source "$BATS_TEST_DIRNAME/../bin/lib/proc.sh"
+  nz_ledger_append process "$pid" "$(nz_proc_start_time "$pid")" "$pid" "" "$(date +%s)" Owned
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  local i=0
+  while alive "$pid" && [ "$i" -lt 50 ]; do
+    sleep 0.1
+    i=$((i + 1))
+  done
+  ! alive "$pid"
+}
+
+@test "clean kills an Owned process whose command holds a raw \\037" {
+  local pid
+  pid="$( set -m; sleep 600 >/dev/null 2>&1 3>&- & echo $! )"
+  echo "$pid" > "$WORK/unit-sep.pid"
+  source "$BATS_TEST_DIRNAME/../bin/lib/proc.sh"
+  nz_ledger_append process "$pid" "$(nz_proc_start_time "$pid")" "$pid" $'sleep\037600' "$(date +%s)" Owned
+  run "$NZ" clean
+  [ "$status" -eq 0 ]
+  local i=0
+  while alive "$pid" && [ "$i" -lt 50 ]; do
+    sleep 0.1
+    i=$((i + 1))
+  done
+  ! alive "$pid"
+}

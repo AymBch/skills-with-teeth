@@ -17,7 +17,8 @@ nz_set_state() {
   lines="$(nz_ledger_read)" || return 1
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind pid start pgid cmd time state <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind pid start pgid cmd time state <<< "${line//$'\t'/$'\037'}"
     if [[ $found -eq 0 && "$kind" == "process" && "$pid" == "$id" ]]; then
       if [[ "$from" == "Owned" && "$state" == "Owned" ]] ||
         [[ "$from" == "Kept" && "$state" == Kept:* ]]; then
@@ -106,7 +107,8 @@ nz_report_session() {
   lines="$(nz_ledger_read)" || return 1
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind pid start pgid cmd _ state <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind pid start pgid cmd _ state <<< "${line//$'\t'/$'\037'}"
     [[ "$kind" == "process" && "$pid" =~ ^[0-9]+$ ]] || continue
     verdict="$(nz_proc_identity "$pid" "$start" "$pgid")"
     [[ "$verdict" == "same" || "$verdict" == "leader-gone" ]] || continue

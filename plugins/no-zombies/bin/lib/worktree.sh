@@ -60,7 +60,8 @@ nz_worktree_report() {
   lines="$(nz_ledger_read)" || return 0
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind _ _ _ path _ <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind _ _ _ path _ <<< "${line//$'\t'/$'\037'}"
     [[ "$kind" == worktree ]] || continue
     path="$(nz_ledger_unescape "$path")"
     [[ -d "$path" ]] || continue

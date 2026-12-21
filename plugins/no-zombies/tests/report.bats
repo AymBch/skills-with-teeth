@@ -121,3 +121,27 @@ owned_sleep() {
   NZ_SESSION="" run "$NZ" report --quiet
   [ "$status" -ne 0 ]
 }
+
+@test "full report lists an Owned entry whose Ledger command field is empty" {
+  local pid
+  pid="$( set -m; sleep 600 >/dev/null 2>&1 3>&- & echo $! )"
+  printf '%s\n' "$pid" >> "$NZ_TEST_PID_FILE"
+  nz_ledger_append process "$pid" "$(nz_proc_start_time "$pid")" "$pid" "" "$(date +%s)" Owned
+  run "$NZ" report
+  [[ "$output" == *"Owned: $pid"* ]]
+}
+
+@test "keep and release work on an entry whose Ledger command field is empty" {
+  local pid
+  pid="$( set -m; sleep 600 >/dev/null 2>&1 3>&- & echo $! )"
+  printf '%s\n' "$pid" >> "$NZ_TEST_PID_FILE"
+  nz_ledger_append process "$pid" "$(nz_proc_start_time "$pid")" "$pid" "" "$(date +%s)" Owned
+  run "$NZ" keep "$pid" "try in browser"
+  [ "$status" -eq 0 ]
+  run "$NZ" report
+  [[ "$output" == *"Kept: $pid"*"(reason: try in browser)"* ]]
+  run "$NZ" release "$pid"
+  [ "$status" -eq 0 ]
+  run "$NZ" report
+  [[ "$output" == *"Owned: $pid"* ]]
+}

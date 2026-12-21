@@ -49,6 +49,18 @@ stat_owner_mode() {
   [ "$(nz_ledger_unescape "$stored_cmd")" = "$cmd" ]
 }
 
+@test "a command with a raw \\037 is stored without it and round-trips" {
+  local cmd=$'a\037b \\u c\037'
+
+  nz_ledger_append process 4242 1700000001 4242 "$cmd" 1700000000 Owned
+
+  local line stored_cmd
+  line="$(nz_ledger_read)"
+  [[ "$line" != *$'\037'* ]]
+  IFS=$'\t' read -r _ _ _ _ stored_cmd _ _ <<< "$line"
+  [ "$(nz_ledger_unescape "$stored_cmd")" = "$cmd" ]
+}
+
 @test "perms refused: group-writable Ledger dir, nothing written" {
   mkdir -p "$XDG_STATE_HOME/no-zombies"
   chmod 0770 "$XDG_STATE_HOME/no-zombies"

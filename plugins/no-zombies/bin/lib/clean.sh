@@ -145,7 +145,8 @@ nz_clean() {
   local kind pid start pgid state verdict cids="" ckeep=""
   while IFS= read -r line; do
     [[ -n "$line" ]] || continue
-    IFS=$'\t' read -r kind pid start pgid _ _ state <<< "$line"
+    # Tab is IFS whitespace, so empty fields would collapse: split on \037.
+    IFS=$'\037' read -r kind pid start pgid _ _ state <<< "${line//$'\t'/$'\037'}"
     if [[ "$kind" == "container" && "$state" == "Owned" ]]; then
       cids+="$pid "
       ckeep+="$line"$'\n'
