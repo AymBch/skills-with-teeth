@@ -1,5 +1,11 @@
 # no-zombies
 
+## 0.3.1
+
+### Patch Changes
+
+- [`6c47213`](https://github.com/AymBch/skills-with-teeth/commit/6c47213d104b2a402952eac90b8f3af731415b10) Thanks [@AymBch](https://github.com/AymBch)! - An empty field in a Ledger line (an empty command, say) no longer shifts the fields after it, so `nz clean`, `nz report` (worktrees included), `nz keep`/`nz release` and the session temp dir read that line correctly. A command holding a raw `\037` character is now escaped in the Ledger too, so it cannot split its line either.
+
 ## 0.3.0
 
 ### Minor Changes
