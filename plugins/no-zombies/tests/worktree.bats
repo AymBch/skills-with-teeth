@@ -48,3 +48,14 @@ setup() {
   run "$NZ" report
   [[ "$output" != *"Worktree:"* ]]
 }
+
+@test "a worktree whose Ledger line has an empty field is reported" {
+  source "$BATS_TEST_DIRNAME/../bin/lib/common.sh"
+  source "$BATS_TEST_DIRNAME/../bin/lib/ledger.sh"
+  local wt="$BATS_TEST_TMPDIR/wt4"
+  git -C "$REPO" worktree add -q "$wt"
+  # An empty start field, as a hand-edited or older Ledger may hold.
+  nz_ledger_append worktree - "" - "$wt" "$(date +%s)" Owned
+  run "$NZ" report
+  [[ "$output" == *"Worktree: $wt (never deleted)"* ]]
+}
