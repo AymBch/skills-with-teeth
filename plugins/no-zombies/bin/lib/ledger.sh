@@ -6,8 +6,8 @@
 # The Ledger is one tab-separated file per session, named after NZ_SESSION,
 # inside the Ledger dir (nz_ledger_dir). Each line records an Owned resource:
 #   kind  pid  start-time  pgid  command  start-epoch  state
-# The command field is stored escaped (nz_ledger_escape) so tabs and newlines
-# in it never break the TSV format; nz_ledger_unescape restores it.
+# The command field is stored escaped (nz_ledger_escape) so tabs, newlines and
+# \037 in it never break the TSV format; nz_ledger_unescape restores it.
 #
 # Safety rule (spec story 16): every function that touches the Ledger first
 # checks that the dir and file are owned by the current user and not writable
@@ -90,13 +90,16 @@ nz_ledger_init() {
   nz_ledger_check
 }
 
-# Escape a string for one TSV field: backslash, tab, newline, carriage return.
+# Escape a string for one TSV field: backslash, tab, newline, carriage return
+# and \037 (readers swap tabs for \037 to split a line, so a raw one would
+# split the field).
 nz_ledger_escape() {
   local s="$1"
   s="${s//\\/\\\\}"
   s="${s//$'\t'/\\t}"
   s="${s//$'\n'/\\n}"
   s="${s//$'\r'/\\r}"
+  s="${s//$'\037'/\\u}"
   printf '%s' "$s"
 }
 
@@ -113,6 +116,7 @@ nz_ledger_unescape() {
       t) out+=$'\t' ;;
       n) out+=$'\n' ;;
       r) out+=$'\r' ;;
+      u) out+=$'\037' ;;
       \\) out+="\\" ;;
       *) out+="\\$esc" ;;
     esac
