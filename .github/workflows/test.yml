@@ -1,7 +1,11 @@
 name: test
 
+# Once per PR commit and once per commit on main. A push to a PR branch or a
+# release tag would only repeat those runs, and macOS runners are scarce.
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 permissions:
