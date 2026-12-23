@@ -14,7 +14,7 @@
 hw_detect_never() {
   local l="$1"
   case "$l" in
-    *"you can run"* | *"to do this, run"*) return 0 ;;
+    *"to do this, run"*) return 0 ;;
   esac
   case "$l" in
     *\?)
@@ -40,6 +40,70 @@ hw_detect_concrete() {
     '```'* | '~~~'*) return 0 ;;
   esac
   hw_detect_inline "$next"
+}
+
+# True when a lowercased line offers a command instead of handing it over ("you
+# can run", "if you want, run"). Such a line is unsure at most (ADR 0022).
+hw_detect_soft() {
+  case "$1" in
+    *"you can run"* | *"you could run"* | *"if you want"* | *"if you'd like"* | *"if you like"* | *"if you prefer"* | *"if you'd rather"*) return 0 ;;
+  esac
+  return 1
+}
+
+# hw_detect_imperative <lowercased line> <next line> [full]: true when the line
+# itself orders a command (ADR 0022). Plain rules (no "full") take two forms
+# only: a line that starts with "run" and ends in a colon with a fence below it,
+# and "to verify, run" a command.
+hw_detect_imperative() {
+  local l="$1" next="$2" full="${3:-}" below=""
+  local bt='`' verb='(run|execute|restart|rerun)'
+  # The bold may close right after the verb: "**Run** `x`".
+  local gap='[*_]*[[:space:]]+'
+  local start opener lead object noun report direct colon self neg
+  case "$l" in
+    *\?) return 1 ;;
+  esac
+  case "$next" in
+    '```'* | '~~~'*) below="yes" ;;
+  esac
+  # Regexes live in variables: bash 3.2 reads a quoted one as plain text.
+  # "Run time", "run output:", "restart policy": the verb is a noun there.
+  noun="^[*_]*${verb}${gap}(times?|outputs?|results?|logs?|summary|history|status|polic(y|ies)|permissions?|ids?|counts?|#?[0-9]+)([^a-z]|\$)"
+  # "Run `x` passed", "run `x` again: all green", "run all tests, results below:".
+  report="(^[^$bt]*${bt}[^$bt]+$bt( again)?(:[[:space:]]+[^[:space:]]| (passed|passes|failed|fails|took|takes|finished|completed|succeeded|returned|exited|gave|printed|showed|shows|is|was|worked|works)([^a-z]|\$))|, (results?|outputs?)( below)?:)"
+  # Ends in a colon, so the command is below.
+  colon="^[*_]*${verb}([[:space:]][^$bt]*)?:[*_]*[[:space:]]*\$"
+  if [ "$full" != "full" ]; then
+    lead="^to verify,?[[:space:]]+run([[:space:]:].*)\$"
+    if [[ "$l" =~ $lead ]]; then
+      l="run${BASH_REMATCH[1]}"
+      [[ "$l" == "run $bt"* ]] && ! [[ "$l" =~ $report ]] && return 0
+    fi
+    start='^[*_]*run'
+    [ -n "$below" ] && [[ "$l" =~ $start && "$l" =~ $colon ]] && ! [[ "$l" =~ $noun || "$l" =~ $report ]]
+    return
+  fi
+  opener='([0-9]+[.)][[:space:]]+)?[*_]*((now|then|next|first|finally|also),?[[:space:]]+)?'
+  lead='(to (verify|check|test|confirm|fix)( it| this)?,?[[:space:]]+)?'
+  start="^$opener$lead(.*)\$"
+  [[ "$l" =~ $start ]] && l="${BASH_REMATCH[7]}"
+  if ! [[ "$l" =~ $noun || "$l" =~ $report ]]; then
+    # The command comes right after the verb, or after an object in the same
+    # clause ("the tests with", "it:"), or below the line. One in brackets is an
+    # aside.
+    object='(the|this|these|that|it|them|your|all|both|a|an)[[:space:]:]'
+    direct="^${verb}${gap}(${object}[^$bt(.,;]*|[a-z ]+ (with|using|via) )?$bt"
+    object="^${verb}${gap}${object}"
+    [[ "$l" =~ $direct ]] && return 0
+    [ -n "$below" ] && [[ "$l" =~ $colon || "$l" =~ $object ]] && return 0
+  fi
+  # "run `x` yourself" or "`x`; run it yourself", anywhere in the line, unless
+  # the same clause says there is no need to, or "if you run".
+  neg="((n't|not|no need|without|instead of|never)[[:space:]]|(if|when|whenever|once|after|before|until) you[[:space:]])[^.,;:]*yourself"
+  start='(^|[.,;:!][[:space:]]+|(and|then|so|please|you|should|must|to)[[:space:]]+)'
+  self="(${start}${verb}[[:space:]][a-z ]*${bt}[^$bt]+${bt}|${bt}[^$bt]+${bt}.*${start}${verb} (it|this|that|them))[^.,;:$bt]*yourself"
+  [[ "$l" =~ $self ]] && ! [[ "$l" =~ $neg ]]
 }
 
 # True when a lowercased line is a numbered item that hands a command over:
@@ -77,7 +141,11 @@ hw_detect_unsure() {
 hw_detect() {
   local reply="$1" full="${2:-}" gui="${3:-}" ulabel="" utrigger=""
   local -a lines
-  local i=0 n=0 j line lower trimmed next fence=0
+  local i=0 n=0 j line lower trimmed next soft fence=0 apos="'"
+  local re_verb='(^|[^a-z])(run|execute|restart|rerun)[[:space:]:]'
+  # The offered command follows the verb or its object, or is below the line.
+  # "The run finished and `x`" offers nothing.
+  local re_offer="${re_verb}[[:space:]]*(((the|this|these|that|it|them|your|all|both|a|an)[ :][^\`.,;:]*)?\`|[^\`]*:[*_]*[[:space:]]*\$)"
   HW_DET_STATUS="clean"
   HW_DET_LABEL=""
   HW_DET_TRIGGER=""
@@ -100,9 +168,22 @@ hw_detect() {
     [ "$fence" -eq 0 ] || continue
     hw_tag_line "$line" && continue
     lower="$(printf '%s' "$trimmed" | tr '[:upper:]' '[:lower:]')"
+    lower="${lower//’/$apos}"
     hw_detect_never "$lower" && continue
+    # A fence may follow a line that ends in a colon after blank lines.
+    # Not for "paste this:", where the fence often holds text for a form field.
+    if [[ "$trimmed" =~ :[*_]*[[:space:]]*$ ]] && [[ "$lower" =~ $re_verb ]]; then
+      j="$i"
+      while [ "$j" -lt "$n" ] && [[ "${lines[j]}" =~ ^[[:space:]]*$ ]]; do j=$((j + 1)); done
+      next="${lines[j]:-}"
+    fi
+    next="${next#"${next%%[![:space:]]*}"}"
+    soft=""
+    hw_detect_soft "$lower" && soft="yes"
     local label="" u=""
-    if [ "$full" = "full" ] && hw_detect_next_step "$lower"; then
+    if [[ "$lower" == *"you can run"* ]]; then
+      : # never blocked, whatever else the line holds
+    elif [ "$full" = "full" ] && [ -z "$soft" ] && hw_detect_next_step "$lower"; then
       label="next-steps"
     elif [[ "$lower" =~ run[[:space:]].*[[:space:]]and[[:space:]](tell|let)[[:space:]]me ]]; then
       label="run-and-tell"
@@ -112,15 +193,25 @@ hw_detect() {
       case "$lower" in
         *"please run"* | *"now run"* | *"restart the"*) label="shell-handoff" ;;
       esac
-      if [ -z "$label" ] && [ "$full" = "full" ]; then
+      if [ -z "$label" ] && [ -z "$soft" ] && [ "$full" = "full" ]; then
         case "$lower" in
-          *"you'll need to run"* | *"you’ll need to run"* | *"you need to run"* | *"run this"* | *"paste this"*)
+          *"you'll need to run"* | *"you need to run"* | *"run this"* | *"paste this"*)
             label="shell-handoff"
             ;;
         esac
       fi
+      if [ -z "$label" ] && [ -z "$soft" ] && hw_detect_imperative "$lower" "$next" "$full"; then
+        label="shell-handoff"
+      fi
     fi
     if [ -z "$label" ]; then
+      if [ -n "$soft" ] && [ -z "$ulabel" ] && [[ "$lower" =~ $re_offer ]] &&
+        hw_detect_concrete "$trimmed" "$next"; then
+        ulabel="you-can-run"
+        utrigger="$trimmed"
+        continue
+      fi
+      [[ "$lower" == *"you can run"* ]] && continue
       if [ -z "$ulabel" ] && ! hw_detect_inline "$trimmed" && u="$(hw_detect_unsure "$lower")"; then
         if [ "$u" = "gui-step" ] && [ "$gui" = "gui" ]; then
           HW_DET_STATUS="blocked"
@@ -133,7 +224,7 @@ hw_detect() {
       fi
       continue
     fi
-    hw_detect_concrete "$trimmed" "${next#"${next%%[![:space:]]*}"}" || continue
+    hw_detect_concrete "$trimmed" "$next" || continue
     HW_DET_STATUS="blocked"
     HW_DET_LABEL="$label"
     HW_DET_TRIGGER="$trimmed"

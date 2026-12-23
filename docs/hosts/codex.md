@@ -46,6 +46,6 @@ On 2026-12-06 with Codex CLI 0.174.0, the plugin installed from a local marketpl
 No hand test yet; this follows from the answers above.
 
 - The Stop input has the reply in `last_assistant_message` and the loop guard in `stop_hook_active`, so the check blocks once and lets the second reply through.
-- The input has no transcript path, so Codex replies get the plain rules: only "now run", "please run", "run X and tell me" and "restart the" are blocked. There is no exemption by the user's prompt and no check of a quoted error against tool results.
+- The input has no transcript path, so Codex replies get the plain rules: only "now run", "please run", "run X and tell me", "restart the", "To verify, run X" and a line that starts with "Run" and ends in a colon with a fenced block below it are blocked. There is no exemption by the user's prompt and no check of a quoted error against tool results.
 - `systemMessage` is shown, so the end-of-turn line "Handed to you: N" appears.
 - Codex asks to trust the plugin's hooks, and again after each update.

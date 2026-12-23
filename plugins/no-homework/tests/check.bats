@@ -73,6 +73,26 @@ last_field() {
   [ "$(last_field 3)" = "tagged" ]
 }
 
+@test "a dash or a colon in the tag counts as the middle dot" {
+  run "$HW" check <<< '[you - no-access] npm install fails here: EACCES'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "tagged" ]
+  [ "$(last_field 4)" = "no-access" ]
+  run "$HW" check <<< '- [you: needs-approval] now run `make deploy`'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "tagged" ]
+  [ "$(last_field 4)" = "needs-approval" ]
+  # an unknown reason is still no reason
+  run "$HW" check <<< '[you - because] check the screen'
+  [ "$status" -eq 1 ]
+  run "$HW" check <<< '[you: because] check the screen'
+  [ "$status" -eq 1 ]
+  # near-miss: not a tag
+  run "$HW" check <<< '[you-know] the tests pass'
+  [ "$status" -eq 0 ]
+  [ "$(last_field 3)" = "clean" ]
+}
+
 @test "invalid reason blocks" {
   run "$HW" check <<< '[you · because] now run `make`'
   [ "$status" -eq 1 ]

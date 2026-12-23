@@ -57,6 +57,26 @@ put() {
   [[ "$output" == *"Top unsure patterns (30 days): verify-handoff 2"* ]]
 }
 
+@test "the five most common unsure patterns are listed, most common first" {
+  local n=0 label i
+  mkdir -p "$XDG_STATE_HOME/no-homework"
+  for label in six five four three two one; do
+    n=$((n + 1))
+    for ((i = 0; i < n; i++)); do
+      printf '2023-11-14\tdemo\tunsure\t\t%s\tx\n' "$label" >>"$XDG_STATE_HOME/no-homework/handoffs.tsv"
+    done
+  done
+  HW_NOW=$NOW run "$HW" report
+  [ "$status" -eq 0 ]
+  grep -Fxq 'Top unsure patterns (30 days): one 6, two 5, three 4, four 3, five 2' <<<"$output"
+}
+
+@test "a soft offer shows among the unsure patterns" {
+  HW_NOW=$NOW "$HW" check <<<'You can run `make` to build.'
+  HW_NOW=$NOW run "$HW" report
+  grep -Fxq 'Top unsure patterns (30 days): you-can-run 1' <<<"$output"
+}
+
 @test "empty report" {
   HW_NOW=$NOW run "$HW" report
   [ "$status" -eq 0 ]
