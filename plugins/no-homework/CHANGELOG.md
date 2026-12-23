@@ -1,5 +1,11 @@
 # no-homework
 
+## 0.3.0
+
+### Minor Changes
+
+- [#43](https://github.com/AymBch/skills-with-teeth/pull/43) [`2137f26`](https://github.com/AymBch/skills-with-teeth/commit/2137f26f3b1089649ad7c86b6bf427878af4c296) Thanks [@AymBch](https://github.com/AymBch)! - Blocks more plain Handoffs: a line that starts with "Run", "Execute", "Restart" or "Rerun" and a command ("Run the tests:" with a fenced command, "To verify, run X"), and "run X yourself". Codex and Copilot get the two clearest of these forms. "You can run X" is still never blocked, and is now logged as unsure so `hw report` counts it. The tag also works as `[you - reason]` and `[you: reason]`.
+
 ## 0.2.0
 
 ### Minor Changes
