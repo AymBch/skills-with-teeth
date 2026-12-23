@@ -39,7 +39,7 @@ Every checked reply adds a row to the **Handoff log**. `hw report` shows the Han
 | Checks that read the transcript (a quoted error in a tool result, a GUI tool used, exemption by your prompt) | yes            | no: plain rules only | no: plain rules only                          |
 | End-of-turn line "Handed to you: N"                                                                          | yes            | yes                  | no: Copilot does not show it; run `hw report` |
 
-Plain rules mean the strongest patterns only: "now run", "please run", "run X and tell me" and "restart the". The host notes are in [Codex](../../docs/hosts/codex.md) and [Copilot](../../docs/hosts/copilot.md).
+Plain rules mean the strongest patterns only: "now run", "please run", "run X and tell me", "restart the", "To verify, run X", and a line that starts with "Run" and ends in a colon with a fenced block below it. With a transcript, any line that starts with "Run", "Execute", "Restart" or "Rerun" and a command is blocked too, and so is "run X yourself". The host notes are in [Codex](../../docs/hosts/codex.md) and [Copilot](../../docs/hosts/copilot.md).
 
 ## Install
 
@@ -79,7 +79,8 @@ The Handoff log is one file per user at `~/.local/state/no-homework/handoffs.tsv
 ## Limits
 
 - The detector is patterns, not a model. It blocks clear cases and logs the unclear ones as unsure.
-- "Let me know if it works" and "Want me to run the tests?" are logged, not blocked.
+- These forms stay unsure, so they are logged and not blocked: "You can run X", "You could run X", "If you want, run X", "Let me know if it works" and "Want me to run the tests?".
+- A command handed over in the middle of a paragraph or after a bullet ("- Run X") passes, unless it uses one of the fixed phrases such as "please run".
 - A step like "click Settings" is blocked only when the transcript shows the agent used a browser or GUI tool this session.
 - Codex replies get the plain rules, because Codex hooks do not give a transcript.
 - On Copilot CLI the reply is read from Copilot's own session log, whose format is not documented. If an update changes it, the check stops and replies go through until this plugin catches up.

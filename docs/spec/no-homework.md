@@ -36,13 +36,15 @@ Install the no-homework plugin. Its hooks read each final reply. A **Handoff** i
   - No `tick` or `log` subcommand in v1. Nothing is timed, and `check` alone writes the Handoff log.
 - **Detector** (ADR 0017). Each pattern writes its label into the Handoff log:
   - `shell-handoff`: a handoff phrase (now run, please run, run this, restart the, paste this, you'll need to run, you need to run) followed by a fenced or inline shell command on the same or the next line.
+    Also a line that starts with `run`, `execute`, `restart` or `rerun` and a command, after an optional list number, opener (now, then, next, first, finally, also) or lead-in (to verify, to check, to test, to confirm, to fix it); and `run` a command `yourself` anywhere in the line (ADR 0022). Blank lines may stand between a line with one of these verbs that ends in a colon and its fence.
   - `next-steps`: a numbered list where items of that kind hand a command to the user.
   - `run-and-tell`: "run X and tell me", "paste the output", "let me know what it says", with a concrete command.
   - `verify-handoff`: "let me know if it works", "test it and tell me", with no concrete command. Logged, not blocked in v1.
   - `permission-ask`: "Want me to run the tests?". Logged as unsure, not blocked in v1.
   - `gui-step`: "go to Settings", "click", "open the menu". Logged as unsure unless the transcript shows a browser or GUI tool used this session (ADR 0018).
-  - With no transcript, only the strongest patterns apply: now run, please run, run X and tell me, restart the.
-  - Never a Handoff: a sentence ending in "?" that starts with Which, What, Should, Do you or Would you prefer; "you can run" and "to do this, run". These are never blocked.
+  - `you-can-run`: an offer with a concrete command: "you can run", "you could run", "if you want, run". Logged as unsure, never blocked (ADR 0022).
+  - With no transcript, only the strongest patterns apply: now run, please run, run X and tell me, restart the, a line that starts with "Run" and ends in a colon with a fence below it, and "to verify, run X".
+  - Never a Handoff: a sentence ending in "?" that starts with Which, What, Should, Do you or Would you prefer; and "to do this, run". These are never blocked.
 - **Tag grammar**: a line that starts, after optional indentation or a list marker, with `[you · <reason>]` (a middle dot with a space on each side), then the step text. A tagged line is exempt from detection once its reason passes its check. A tag whose reason is not one of the four counts as no reason (ADR 0019).
 - **Reasons and checks** (ADR 0019). Exactly four reasons. A missing reason, or a reason that fails its check as no reason, is blocked. A reason that is valid but whose check fails passes through, logged as suspicious.
 
@@ -80,7 +82,8 @@ Install the no-homework plugin. Its hooks read each final reply. A **Handoff** i
   - `check` logs `suspicious` and passes `needs-credentials` without a credential word.
   - `check` blocks an invalid reason such as `[you · because]`, because an invalid reason counts as no reason.
   - "Which database should we use?" is not a Handoff and is `clean`.
-  - "you can run `make` to build" is never blocked.
+  - "you can run `make` to build" is never blocked; it logs `you-can-run` as `unsure`.
+  - "Run the tests:" with a fenced command, "To verify, run `pytest -q`" and "Then execute `./deploy.sh` yourself" are blocked. "The hook will run", "I ran", "Run `npm test` passed" and "Run time of" are `clean`.
   - "let me know if it works" logs `verify-handoff` as `unsure` and passes.
   - "Want me to run the tests?" logs `permission-ask` as `unsure` and passes.
   - A GUI step passes as `unsure` with no GUI tool in the transcript, and is blocked when the transcript shows one.
