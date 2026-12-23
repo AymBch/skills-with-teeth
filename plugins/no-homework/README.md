@@ -19,6 +19,8 @@ A reply that hands you a command is blocked once. The message names the line and
 [you · your-choice] pick the region: eu or us
 ```
 
+`[you - reason]` and `[you: reason]` work too.
+
 Four reasons exist, and the hook checks that each one fits. A missing or unknown reason is blocked. A valid reason that does not fit, for example `needs-approval` on a step with no risky word, passes and is logged as suspicious. A shell step may be handed over only after a failed attempt, and the tag quotes the error. After one block the reply goes through, so the agent is never stuck.
 
 Every checked reply adds a row to the **Handoff log**. `hw report` shows the Handoff rate per 100 replies over 7 and 30 days, counts by reason, and the patterns the detector was unsure about but did not block.

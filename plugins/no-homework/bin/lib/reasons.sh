@@ -7,15 +7,16 @@ HW_REASONS="needs-approval needs-credentials no-access your-choice"
 
 # hw_tag_line <line>: succeeds when the line is a tag line with one of the four
 # reasons, and sets HW_TAG_REASON. A tag with another reason counts as no tag.
-# A tag line starts, after indentation or a list marker, with `[you · reason]`.
+# A tag line starts, after indentation or a list marker, with `[you · reason]`;
+# `[you - reason]` and `[you: reason]` count as the same tag.
 # shellcheck disable=SC2034 # HW_TAG_REASON is the result, read by check.sh
 hw_tag_line() {
-  local re='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*\[you · ([a-z-]+)\]'
+  local re='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*\[you( · | - |: )([a-z-]+)\]'
   local r
   HW_TAG_REASON=""
   [[ "$1" =~ $re ]] || return 1
   for r in $HW_REASONS; do
-    if [ "${BASH_REMATCH[2]}" = "$r" ]; then
+    if [ "${BASH_REMATCH[3]}" = "$r" ]; then
       HW_TAG_REASON="$r"
       return 0
     fi
@@ -26,7 +27,7 @@ hw_tag_line() {
 # hw_tag_unknown_line <line>: succeeds when the line is shaped like a tag line
 # but its reason is not one of the four. That counts as no reason (ADR 0019).
 hw_tag_unknown_line() {
-  local re='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*\[you[[:space:]]*·[^]]*\]'
+  local re='^[[:space:]]*([-*+]|[0-9]+[.)])?[[:space:]]*\[you([[:space:]]*·|[[:space:]]+-|:)[^]]*\]'
   [[ "$1" =~ $re ]] && ! hw_tag_line "$1"
 }
 
