@@ -37,6 +37,9 @@ for (const dir of fs.readdirSync("plugins")) {
     if (!fs.existsSync(file)) { fail(`${dir}: no ${rel}; every plugin has a manifest per host (ADR 0016)`); continue; }
     const m = readJson(file);
     if (!m) continue;
+    for (const key of ["name", "version"]) {
+      if (!m[key]) fail(`${dir}: ${rel}: no ${key}`);
+    }
     for (const key of ["name", "version", "description"]) {
       if (m[key] !== base[key]) fail(`${dir}: ${rel} has ${key} ${JSON.stringify(m[key])}, .claude-plugin/plugin.json has ${JSON.stringify(base[key])}`);
     }
