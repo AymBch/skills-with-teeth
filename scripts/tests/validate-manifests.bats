@@ -54,6 +54,15 @@ make_plugin() {
   [[ "$output" == *'.github/plugin/plugin.json has description "A"'* ]] || false
 }
 
+@test "a host manifest that lacks a name or version fails, even when the Claude one lacks it too" {
+  write .claude-plugin/plugin.json '{ "description": "Beta: A" }'
+  write .codex-plugin/plugin.json '{ "description": "Beta: A", "hooks": "./hooks/codex.json" }'
+  run "$VALIDATE" "$ROOT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *".codex-plugin/plugin.json: no name"* ]] || false
+  [[ "$output" == *".codex-plugin/plugin.json: no version"* ]] || false
+}
+
 @test "a host manifest that is not valid JSON fails" {
   write .codex-plugin/plugin.json '{ "name": "alpha", }'
   run "$VALIDATE" "$ROOT"
