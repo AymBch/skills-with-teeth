@@ -281,3 +281,36 @@ SHIM
   [ -z "$stderr" ]
   alive "$decoy"
 }
+
+# Count the ps calls of one command: a call per running process made every
+# wrapped command wait for seconds on macOS.
+@test "nz run asks ps a fixed number of times, however many processes run" {
+  local shim="$BATS_TEST_TMPDIR/shim" realps
+  mkdir -p "$shim"
+  realps="$(command -v ps)"
+  printf '#!/bin/sh\necho x >> "%s"\nexec "%s" "$@"\n' "$WORK/calls" "$realps" > "$shim/ps"
+  chmod +x "$shim/ps"
+  PATH="$shim:$PATH" run "$NZ" run -- true
+  [ "$status" -eq 0 ]
+  [ "$(wc -l < "$WORK/calls")" -le 10 ] || { echo "ps calls: $(wc -l < "$WORK/calls")"; false; }
+}
+
+@test "macOS: a newline in an environment neither hides a marked process nor marks another" {
+  local shim="$BATS_TEST_TMPDIR/shim" empty="$BATS_TEST_TMPDIR/emptyproc"
+  mkdir -p "$shim" "$empty"
+  # Process 11 carries the marker after a newline; 12 only shows a line that
+  # claims to be process 13, and 13 does not confirm it; 14 is a zombie.
+  cat > "$shim/ps" <<'SHIM'
+#!/bin/sh
+case " $* " in
+  *" -A "*) printf '11 S node A=1\nrest NZ_MARKER=v1 B=2\n12 S node C=x\n13 S fake NZ_MARKER=v1\n14 Z node NZ_MARKER=v1\n15 S+ node NZ_MARKER=v10\n' ;;
+  *" 11 "*) printf 'node A=1\nrest NZ_MARKER=v1 B=2\n' ;;
+  *) echo "node C=x" ;;
+esac
+SHIM
+  chmod +x "$shim/ps"
+  PATH="$shim:$PATH" NZ_PROC_DIR="$empty" run bash -c '
+    source "$1/common.sh"; source "$1/marker.sh"; NZ_MARKER_VAR=NZ_MARKER; nz_marker_pids v1' x "$BATS_TEST_DIRNAME/../bin/lib"
+  [ "$status" -eq 0 ]
+  [ "$output" = 11 ] || { echo "got: $output"; false; }
+}
