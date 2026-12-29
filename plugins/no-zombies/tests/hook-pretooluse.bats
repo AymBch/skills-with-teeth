@@ -310,3 +310,34 @@ assert_denied() {
   HOME="$BATS_TEST_TMPDIR/emptyhome" run_hook "$(hook_input a5 'sleep 900')"
   assert_denied long-sleep
 }
+
+# A sandbox can let a plain `gh` read run outside, and matches it by its first words: wrapped, it no
+# longer matches. It starts nothing that outlives it, so there is nothing to record.
+@test "a plain gh read is left as written" {
+  local cmd
+  for cmd in "gh run list" "gh run view 123 --log-failed" "gh pr list --state open" "gh pr view 7 --json title,body" \
+    "gh repo view" "gh pr list --search 'is:open author:@me'" 'gh pr list --search "a b"'; do
+    run_hook "$(hook_input s1 "$cmd")"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ] || { echo "rewritten: $cmd"; false; }
+  done
+  [ ! -s "$LDIR/wrap-failures.log" ]
+}
+
+@test "any other gh command, and a gh read with more to it, is still wrapped" {
+  local cmd
+  for cmd in "gh pr merge 7" "gh api user" "gh run watch 1" "gh pr viewx" "gh pr checkout 7" "gh run list; sleep 1" \
+    "gh run list && ls" "gh run list | cat" "gh run list > out" "gh run list &" 'gh pr view $(cat n)' 'gh pr view `cat n`' \
+    'gh pr view "$N"' $'gh run list\nsleep 1' $'gh run list\r\nsleep 1' " gh run list" "GH_TOKEN=x gh run list" "/x/gh run list" \
+    "gh run list 'a" "gh pr view <(ls)"; do
+    run_hook "$(hook_input s1 "$cmd")"
+    [ "$status" -eq 0 ]
+    [ "$(json_get "$output" hookEventName)" = PreToolUse ] || { echo "not wrapped: $cmd"; false; }
+  done
+}
+
+@test "a gh read in the background is still wrapped" {
+  run_hook '{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"gh run list","run_in_background":true}}'
+  [ "$status" -eq 0 ]
+  [ "$(json_get "$output" hookEventName)" = PreToolUse ]
+}
