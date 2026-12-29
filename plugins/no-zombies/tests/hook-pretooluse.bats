@@ -341,3 +341,38 @@ assert_denied() {
   [ "$status" -eq 0 ]
   [ "$(json_get "$output" hookEventName)" = PreToolUse ]
 }
+
+# Quoted a second time for `bash -c`, a <name@host> in the message looks like a redirect to the host,
+# which then asks for approval; a session with nobody at the keyboard could not commit.
+@test "a plain git commit is left as written, whatever its quoted message says" {
+  local cmd
+  for cmd in "git commit" "git commit -a --amend --no-edit" "git commit -m fix" "git commit -m 'a > b; c && d | e'" \
+    'git commit -m "Fix <T> & co" -m "Co-Authored-By: A Name <a@example.com>"' \
+    $'git commit -q -m "Fix\n\n- one; two\n\nCo-Authored-By: A Name <a@example.com>"' \
+    "git commit --author='A Name <a@example.com>' -m x" 'git commit -m"a <b>"' "git commit -m 'costs \$5, \`x\`, \$(y)'"; do
+    run_hook "$(hook_input s1 "$cmd")"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ] || { echo "rewritten: $cmd"; false; }
+  done
+  [ ! -s "$LDIR/wrap-failures.log" ]
+}
+
+@test "a git commit with a redirect, a substitution or a second command is still wrapped" {
+  local cmd
+  for cmd in "git commit -m x > out" "git commit -m x >> out" "git commit -m x 2>&1" "git commit -F - < msg" \
+    "git commit -m 'a <b>' > out" 'git commit -m "a <b>">out' "git commit -F <(ls)" $'git commit -F - <<EOF\nx <a@b>\nEOF' \
+    'git commit -m "$(cat msg)"' 'git commit -m $(cat msg)' 'git commit -m "`cat msg`"' 'git commit -m `cat msg`' 'git commit -m "$MSG"' \
+    'git commit -m "a \" ; ls ; \" b"' "git commit -m 'a <b>'; ls" "git commit -m x && ls" "git commit -m x || ls" "git commit -m x | cat" \
+    "git commit -m x &" $'git commit -m x\nls' $'git commit -m "a <b>"\nls' "git commit -m 'a'b';ls" "git add . && git commit -m 'a <b>'" \
+    "git -c core.editor=x commit" "git commit-tree x" "git push" "X=1 git commit -m x" "(git commit -m x)" "git commit -m 'a"; do
+    run_hook "$(hook_input s1 "$cmd")"
+    [ "$status" -eq 0 ]
+    [ "$(json_get "$output" hookEventName)" = PreToolUse ] || { echo "not wrapped: $cmd"; false; }
+  done
+}
+
+@test "a git commit in the background is still wrapped" {
+  run_hook '{"session_id":"s1","tool_name":"Bash","tool_input":{"command":"git commit -m x","run_in_background":true}}'
+  [ "$status" -eq 0 ]
+  [ "$(json_get "$output" hookEventName)" = PreToolUse ]
+}

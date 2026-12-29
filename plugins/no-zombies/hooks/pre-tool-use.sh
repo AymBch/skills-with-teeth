@@ -15,7 +15,7 @@
 # original command runs unchanged, and it appends one line to
 # <Ledger dir>/wrap-failures.log for the next report. A tool other than Bash
 # is not a failure: nothing is printed and nothing is logged. The same for one
-# plain gh read command (gh_read below), which stays as it was written.
+# plain gh read or git commit (plain below), which stays as it was written.
 #
 # There is no jq at runtime, so one awk program decodes the JSON string
 # values it needs (all escapes, \u included), quotes the command for the
@@ -170,11 +170,11 @@ function pval(path,  c, key, v, j) {
   }
   depth--
 }
-# One plain gh read (run list|view, pr list|view, repo view): plain words and quoted strings only,
-# nothing chained, redirected, expanded or in the background.
-function gh_read(t,  word) {
-  word = "([^][;&|`$()<>\"\\\\{}*?~#" SQ " \t\r\n]+|\"[^\"`$\\\\]*\"|" SQ "[^" SQ "]*" SQ ")"
-  return kept["run_in_background"] != "true" && t ~ ("^gh (run list|run view|pr list|pr view|repo view)( +" word ")* *$")
+# One plain gh read (run list|view, pr list|view, repo view) or git commit: plain words and quoted
+# strings only, nothing chained, redirected, expanded or in the background.
+function plain(t,  word) {
+  word = "([^][;&|`$()<>\"\\\\{}*?~#" SQ " \t\r\n]|\"[^\"`$\\\\]*\"|" SQ "[^" SQ "]*" SQ ")+"
+  return kept["run_in_background"] != "true" && t ~ ("^(gh (run list|run view|pr list|pr view|repo view)|git commit)( +" word ")* *$")
 }
 function sq(t,  p, o) {
   o = ""
@@ -205,8 +205,9 @@ END {
   if (cmd == "") exit 3
   # Raw mode: print the decoded command for `nz check`, nothing else.
   if (mode == "raw") { printf "%s", cmd; exit 0 }
-  # Left as written: a sandbox lets it out only by its first words, and it leaves nothing to clean up.
-  if (gh_read(cmd)) exit 3
+  # Left as written, since it leaves nothing to clean up: a sandbox lets gh out only by its first
+  # words, and a quoted <name@host> in a commit message reads as a redirect once it is quoted again.
+  if (plain(cmd)) exit 3
   # Fail open: NZ_FAIL_OPEN makes nz run the command unrecorded when it cannot
   # record it; with no executable nz the original command runs as is.
   wrapped = "if [ -x " sq(nz) " ]; then NZ_FAIL_OPEN=1 NZ_SESSION=" sid " " sq(nz) " run -- bash -c " sq(cmd) "; else bash -c " sq(cmd) "; fi"
