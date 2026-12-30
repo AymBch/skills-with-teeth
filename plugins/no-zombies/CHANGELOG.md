@@ -1,5 +1,15 @@
 # no-zombies
 
+## 0.3.2
+
+### Patch Changes
+
+- [#46](https://github.com/AymBch/skills-with-teeth/pull/46) [`f5b0640`](https://github.com/AymBch/skills-with-teeth/commit/f5b06402b44942e9d8a7bf2e4c1bf424721f1571) Thanks [@AymBch](https://github.com/AymBch)! - On macOS a wrapped command is much faster: one `ps` call finds its background processes, where there was one call for each running process.
+
+- [#46](https://github.com/AymBch/skills-with-teeth/pull/46) [`76c1271`](https://github.com/AymBch/skills-with-teeth/commit/76c1271f2fb41a258c3029333f0dca4e36bf0d58) Thanks [@AymBch](https://github.com/AymBch)! - `gh run list|view`, `gh pr list|view` and `gh repo view` are no longer wrapped when they stand alone, so a sandbox rule that lets these commands reach GitHub works with no-zombies on.
+
+- [#46](https://github.com/AymBch/skills-with-teeth/pull/46) [`f80ed10`](https://github.com/AymBch/skills-with-teeth/commit/f80ed103648ec012797d879b35457b0d2d2a7591) Thanks [@AymBch](https://github.com/AymBch)! - A plain `git commit` is no longer wrapped, so a message with `<name@host>` in it needs no approval any more.
+
 ## 0.3.1
 
 ### Patch Changes
