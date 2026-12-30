@@ -37,14 +37,31 @@ nz_marker_has() {
 # environment carries the marker <value>. The calling shell is never listed.
 nz_marker_pids() {
   local entry="$NZ_MARKER_VAR=$1" pid
-  LC_ALL=C ps -A -o pid= -o stat= 2>/dev/null |
-    awk '$2 !~ /^Z/ { print $1 }' |
+  nz_marker_candidates "$entry" |
     while read -r pid; do
       [[ "$pid" == "$$" ]] && continue
       if nz_marker_has "$pid" "$entry"; then
         printf '%s\n' "$pid"
       fi
     done
+}
+
+# Print the PIDs that may carry <VAR>=<value>; nz_marker_has decides. Linux:
+# every live process, since reading /proc is cheap. macOS: one `ps` call shows
+# every environment, where a call per process takes seconds on a busy machine.
+# A line that does not start with a PID and a state belongs to the process
+# above it (a newline in an argument or a variable).
+nz_marker_candidates() {
+  if [[ -d "${NZ_PROC_DIR:-/proc}/self" ]]; then
+    LC_ALL=C ps -A -o pid= -o stat= 2>/dev/null | awk '$2 !~ /^Z/ { print $1 }'
+    return
+  fi
+  LC_ALL=C ps -A -E -ww -o pid= -o stat= -o command= 2>/dev/null |
+    awk -v e="$1" '
+      $1 ~ /^[0-9]+$/ && $2 ~ /^[A-Z?][A-Za-z<>+]*$/ { pid = $1; zombie = ($2 ~ /^Z/) }
+      pid != "" && !zombie && !(pid in seen) {
+        for (i = 1; i <= NF; i++) if ($i == e) { seen[pid] = 1; print pid; break }
+      }'
 }
 
 # Add every process carrying marker <value> to the Ledger as Owned, unless a
